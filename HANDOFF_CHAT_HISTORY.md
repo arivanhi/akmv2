@@ -49,7 +49,7 @@ Jika menggunakan paket ZIP `antigravity_export_medisyn_f102eaa7.zip`, ekstrak fo
    - Fitur input *Ground-Truth*, **Auto-Kalibrasi Tensi & BPM dari Omron**, ekspor CSV/JSON, dan tombol pelatihan ulang model ML aktif di halaman `Mengukur`, `Pengaturan`, & `Evaluasi AI`.
 4. **Branding MEDISYN, Proteksi UI, & Buku Panduan PDF**:
    - Identitas **MEDISYN** (*Medical System Integration*), tanpa logo Dinkes, mode *minimize* sidebar memakai ikon `M`, penguncian menu sidebar otomatis selama sesi ukur aktif (`.sidebar.session-locked`), tombol pengukuran selesai berwarna *grey*, dan master PNG `300 DPI` di `logo/` (`logo_m.png`, `logo_medisyn_penuh.png`, `logo_udinus.png`).
-   - **Buku Panduan Penggunaan (PDF)**: Tersimpan di `panduan/Panduan_Penggunaan_MEDISYN.pdf` (8 halaman A4 siap cetak).
+   - **Buku Panduan Penggunaan (PDF Bergambar)**: Tersimpan di `panduan/Panduan_Penggunaan_MEDISYN.pdf` (12 halaman A4 Edisi Visual lengkap dengan *screenshot* seluruh menu, kegunaan, dan cara penggunaan tanpa keterangan durasi baca).
 
 ---
 
@@ -770,5 +770,24 @@ cek @[akmv2/HANDOFF_CHAT_HISTORY.md] lagi dan folder akmv2 lagi, karena ada pemb
      - **Bab 5–8**: Alur konfirmasi `Ulang` / `Selesai` (tombol abu-abu), cetak struk ke `POS Printer 58 MP58 (RPP02N BLE)`, tabel nilai rujukan klinis normal/abnormal, riwayat & grafik tren, ekspor CSV & kirim API Puskesmas/Dinkes, panduan Admin (cek bus I2C, WiFi, pairing BLE `-P-` & `RPP02N`, kalibrasi offset, input *Ground-Truth* & retraining ML), prosedur *Safe Shutdown*, serta tabel *Troubleshooting* lapangan.
 3. **Pembaruan Dokumentasi `.md` & Sinkronisasi GitHub + Raspberry Pi (`192.168.100.166`)**:
    - Memperbarui `.agents/rules/medisyn-project-context.md`, `HANDOFF_CHAT_HISTORY.md` (beserta salinan `EXPORT_CHAT_MEDISYN_AKMV2.md`), dan `README.md` dengan IP aktif `192.168.100.166` serta tautan buku panduan PDF, lalu melakukan *commit & push* ke GitHub (`origin/main`) dan *git pull* pada `/home/admin/akmv2` di Raspberry Pi.
+
+---
+
+### Turn 28 (2026-12-02 07:48:00 +07:00)
+**USER:**
+
+perbaiki buku panduannya ya, seperti tidak perlu ada keterangan waktu bacanya. lalu tambahkan screenshot dari aplikasinya di setiap menunya kegunaan dan cara menggunakannya. jangan lupa update file .mdnya juga
+
+**ANTIGRAVITY:**
+
+1. **Penghapusan Seluruh Keterangan Waktu Baca Sensor**:
+   - Menghapus kolom *Durasi Baca* pada tabel spesifikasi parameter serta seluruh penyebutan waktu/durasi pembacaan (detik) di seluruh bab panduan.
+2. **Pengambilan *Screenshot* Asli & Penyusunan Ulang Panduan Visual (`panduan/Panduan_Penggunaan_MEDISYN.pdf` — 12 Halaman A4)**:
+   - Mengambil tangkapan layar beresolusi tinggi (`2x Retina`) langsung dari aplikasi aktif MEDISYN (`http://192.168.100.166:5000`) untuk **seluruh menu dan jendela interaktif**, lengkap dengan kotak **Kegunaan** dan langkah **Cara Menggunakan** pada masing-masing menu:
+     - **Bab 1–2 (Hal. 2–3)**: Spesifikasi 9 parameter tanpa durasi baca, **Halaman Login & Keyboard Virtual Sentuh**, serta **Menu `Home` (Dashboard)** berdampingan dengan mode **Minimize Sidebar (`M`)**.
+     - **Bab 3–5 (Hal. 4–7)**: **Menu `Input Pasien`** (*autocomplete* wilayah), **Menu `Mengukur`** (jendela *Status Pasien*, *Pilih Jenis Pengukuran* paket 3-in-1 & tombol abu-abu terkunci, *Pilih Metode Tekanan Darah* Omron BLE vs Sensor `MAX30102`, jendela *Antropometri BLE/Manual*, panduan 3 tombol fisik alat ukur tinggi `bleScaleHeight`, tampilan *Kartu Hasil Sesi Aktif* + gembok sidebar + cetak struk `POS Printer 58 MP58`, serta tabel nilai rujukan klinis).
+     - **Bab 6–10 (Hal. 8–12)**: **Menu `Data Pengukuran`** (daftar pasien, filter, ekspor CSV, kirim API Dinkes, & halaman *Detail Riwayat + Grafik Tren*), **Menu `Tambah User`**, **Menu `Pengaturan`** (cek bus sensor I2C + pairing BLE `RPP02N` & Omron `-P-`, panel *Kalibrasi Offset* + *Auto-Kalibrasi Omron*, serta koneksi *WiFi & IP Address*), **Menu `Evaluasi AI`** (metrik akurasi `MAE/R²/RMSE`, pembanding Omron vs PPG, input *Ground-Truth*, & retraining ML), serta **Menu `Shutdown` & `Logout`** beserta tabel *Troubleshooting*.
+3. **Pembaruan Dokumentasi `.md` & Sinkronisasi GitHub + Raspberry Pi (`192.168.100.166`)**:
+   - Memperbarui `README.md`, `.agents/rules/medisyn-project-context.md`, dan `HANDOFF_CHAT_HISTORY.md` (beserta `EXPORT_CHAT_MEDISYN_AKMV2.md`), melakukan *commit & push* ke GitHub (`origin/main`), dan menyinkronkan `/home/admin/akmv2` pada Raspberry Pi.
 
 ---
