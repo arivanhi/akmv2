@@ -152,6 +152,62 @@
                 </button>
             </div>
         </div>
+
+        <div class="settings-card weight-ble" style="border-left: 4px solid #334155;">
+            <div>
+                <div class="settings-header">
+                    <div class="settings-icon-wrapper" style="background: rgba(51, 65, 85, 0.12); color: #334155;"><i class="fas fa-weight"></i></div>
+                    <div class="settings-title">
+                        <h4>Timbangan Berat Badan BLE (eufy T9120)</h4>
+                        <p id="weightDeviceNameLabel">{{ calib.weight_scale.name if calib and calib.weight_scale else 'eufy T9120' }} • BLE Service 0xFFF0 / 0xFFF4</p>
+                    </div>
+                </div>
+                <p style="font-size: 0.86rem; color: #555; line-height: 1.45; margin-bottom: 10px;">
+                    Untuk cek koneksi / pairing: injak sebentar timbangan <strong>eufy T9120</strong> hingga layar LED menyala, lalu tekan <strong>Scan &amp; Cek Koneksi</strong>.
+                </p>
+                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 10px;">
+                    <input type="text" id="weightMacInput" class="form-control" value="{{ calib.weight_scale.mac if calib and calib.weight_scale else 'BC:0F:B7:1B:6E:B0' }}" placeholder="BC:0F:B7:1B:6E:B0" style="height: 36px; font-family: monospace; font-size: 0.88rem; padding: 6px 10px;">
+                    <button type="button" id="btnSaveWeightMac" class="btn-setting outline" style="flex: 0 0 auto; padding: 6px 12px; font-size: 0.82rem;">
+                        <i class="fas fa-save"></i> Simpan MAC
+                    </button>
+                </div>
+                <div id="weightPairFeedback" style="display: none; font-size: 0.82rem; padding: 8px 10px; border-radius: 6px; margin-bottom: 8px;"></div>
+            </div>
+            <div class="settings-actions" style="flex-wrap: wrap;">
+                <div id="weightStatusBadge" class="btn-setting outline" style="cursor: default; font-weight: 600;">Status: Checking...</div>
+                <button type="button" id="btnCheckWeightBle" class="btn-setting primary">
+                    <i class="fab fa-bluetooth-b"></i> Scan &amp; Cek Koneksi
+                </button>
+            </div>
+        </div>
+
+        <div class="settings-card height-ble" style="border-left: 4px solid #0d9488;">
+            <div>
+                <div class="settings-header">
+                    <div class="settings-icon-wrapper" style="background: rgba(13, 148, 136, 0.12); color: #0d9488;"><i class="fas fa-ruler-vertical"></i></div>
+                    <div class="settings-title">
+                        <h4>Alat Ukur Tinggi Badan BLE (bleScaleHeight)</h4>
+                        <p id="heightDeviceNameLabel">{{ calib.height_sensor.name if calib and calib.height_sensor else 'bleScaleHeight' }} • ESP32-C3 + HC-SR04</p>
+                    </div>
+                </div>
+                <p style="font-size: 0.86rem; color: #555; line-height: 1.45; margin-bottom: 10px;">
+                    Nyalakan unit stadiometer <strong>ESP32-C3 (bleScaleHeight)</strong> hingga layar OLED tampil, lalu tekan <strong>Scan &amp; Cek Koneksi</strong>.
+                </p>
+                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 10px;">
+                    <input type="text" id="heightMacInput" class="form-control" value="{{ calib.height_sensor.mac if calib and calib.height_sensor else 'DC:B4:D9:8C:4C:1E' }}" placeholder="DC:B4:D9:8C:4C:1E" style="height: 36px; font-family: monospace; font-size: 0.88rem; padding: 6px 10px;">
+                    <button type="button" id="btnSaveHeightMac" class="btn-setting outline" style="flex: 0 0 auto; padding: 6px 12px; font-size: 0.82rem;">
+                        <i class="fas fa-save"></i> Simpan MAC
+                    </button>
+                </div>
+                <div id="heightPairFeedback" style="display: none; font-size: 0.82rem; padding: 8px 10px; border-radius: 6px; margin-bottom: 8px;"></div>
+            </div>
+            <div class="settings-actions" style="flex-wrap: wrap;">
+                <div id="heightStatusBadge" class="btn-setting outline" style="cursor: default; font-weight: 600;">Status: Checking...</div>
+                <button type="button" id="btnCheckHeightBle" class="btn-setting primary" style="background-color: #0d9488; border-color: #0d9488;">
+                    <i class="fab fa-bluetooth-b"></i> Scan &amp; Cek Koneksi
+                </button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -703,6 +759,119 @@ $(document).ready(function() {
         });
     });
 
+    function checkAnthroStatus() {
+        $.get('/api/hardware/anthro_status', function(res) {
+            if (!res || res.status !== 'success') return;
+            const ws = res.weight_scale || {};
+            const hs = res.height_sensor || {};
+
+            if (ws.mac) $('#weightMacInput').val(ws.mac);
+            if (ws.name) {
+                const battTxt = (ws.battery !== null && ws.battery !== undefined) ? ` • Baterai ${ws.battery}%` : '';
+                $('#weightDeviceNameLabel').text(`${ws.name} (${ws.model || 'T9120'}) • BLE 0xFFF0${battTxt}`);
+            }
+            const wBadge = $('#weightStatusBadge');
+            if (ws.connected) {
+                wBadge.css({'color': '#155724', 'background-color': '#d4edda', 'border-color': '#c3e6cb'})
+                      .html('<i class="fas fa-check-circle"></i> Terhubung Aktif');
+            } else if (ws.trusted || ws.seen_in_bluez || ws.paired_at) {
+                wBadge.css({'color': '#155724', 'background-color': '#d4edda', 'border-color': '#c3e6cb'})
+                      .html('<i class="fas fa-check-circle"></i> BLE Siap (' + (ws.name || 'eufy T9120') + ')');
+            } else {
+                wBadge.css({'color': '#856404', 'background-color': '#fff3cd', 'border-color': '#ffeeba'})
+                      .html('<i class="fas fa-weight"></i> Standby BLE');
+            }
+
+            if (hs.mac) $('#heightMacInput').val(hs.mac);
+            if (hs.name) {
+                const lastTxt = hs.last_value ? ` • Bacaan: ${hs.last_value} cm` : '';
+                $('#heightDeviceNameLabel').text(`${hs.name} (${hs.model || 'ESP32-C3'})${lastTxt}`);
+            }
+            const hBadge = $('#heightStatusBadge');
+            if (hs.connected) {
+                hBadge.css({'color': '#155724', 'background-color': '#d4edda', 'border-color': '#c3e6cb'})
+                      .html('<i class="fas fa-check-circle"></i> Terhubung Aktif');
+            } else if (hs.trusted || hs.seen_in_bluez || hs.paired_at) {
+                hBadge.css({'color': '#155724', 'background-color': '#d4edda', 'border-color': '#c3e6cb'})
+                      .html('<i class="fas fa-check-circle"></i> BLE Siap (' + (hs.name || 'bleScaleHeight') + ')');
+            } else {
+                hBadge.css({'color': '#856404', 'background-color': '#fff3cd', 'border-color': '#ffeeba'})
+                      .html('<i class="fas fa-ruler-vertical"></i> Standby BLE');
+            }
+        });
+    }
+    checkAnthroStatus();
+
+    $('#btnSaveWeightMac').click(function() {
+        const mac = ($('#weightMacInput').val() || '').trim().toUpperCase();
+        const btn = $(this);
+        const ori = btn.html();
+        btn.prop('disabled', true).text('Menyimpan...');
+        $.ajax({
+            url: '/api/hardware/weight_save_mac',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ mac: mac }),
+            success: function(res) {
+                $('#weightPairFeedback').show().css({'background': '#dcfce7', 'color': '#166534'}).text(res.message);
+                checkAnthroStatus();
+            },
+            error: function(xhr) {
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Format MAC tidak valid.';
+                $('#weightPairFeedback').show().css({'background': '#fee2e2', 'color': '#991b1b'}).text(msg);
+            },
+            complete: function() { btn.prop('disabled', false).html(ori); }
+        });
+    });
+
+    $('#btnSaveHeightMac').click(function() {
+        const mac = ($('#heightMacInput').val() || '').trim().toUpperCase();
+        const btn = $(this);
+        const ori = btn.html();
+        btn.prop('disabled', true).text('Menyimpan...');
+        $.ajax({
+            url: '/api/hardware/height_save_mac',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ mac: mac }),
+            success: function(res) {
+                $('#heightPairFeedback').show().css({'background': '#dcfce7', 'color': '#166534'}).text(res.message);
+                checkAnthroStatus();
+            },
+            error: function(xhr) {
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Format MAC tidak valid.';
+                $('#heightPairFeedback').show().css({'background': '#fee2e2', 'color': '#991b1b'}).text(msg);
+            },
+            complete: function() { btn.prop('disabled', false).html(ori); }
+        });
+    });
+
+    $('#btnCheckWeightBle').click(function() {
+        const mac = ($('#weightMacInput').val() || '').trim().toUpperCase();
+        $(this).prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Memindai...');
+        $('#weightPairFeedback').show().css({'background': '#eff6ff', 'color': '#1e40af'})
+            .html('<i class="fas fa-spinner fa-spin"></i> Memindai timbangan <strong>eufy T9120</strong>... Injak timbangan sebentar agar layar LED menyala.');
+        $.ajax({
+            url: '/api/hardware/weight_pair_check',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ mac: mac })
+        });
+    });
+
+    $('#btnCheckHeightBle').click(function() {
+        const mac = ($('#heightMacInput').val() || '').trim().toUpperCase();
+        $(this).prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Memindai...');
+        $('#heightPairFeedback').show().css({'background': '#eff6ff', 'color': '#1e40af'})
+            .html('<i class="fas fa-spinner fa-spin"></i> Memindai stadiometer <strong>bleScaleHeight</strong> (ESP32-C3)...');
+        $.ajax({
+            url: '/api/hardware/height_pair_check',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ mac: mac })
+        });
+    });
+
     try {
         const settingsSocket = io();
         settingsSocket.on('omron_pair_status', function(data) {
@@ -721,6 +890,27 @@ $(document).ready(function() {
                    .html('<i class="fas fa-exclamation-triangle"></i> ' + data.message);
                 $('#btnPairOmron').prop('disabled', false).html('<i class="fas fa-link"></i> Scan & Pair Omron (-P-)');
                 checkBt();
+            }
+        });
+
+        settingsSocket.on('anthro_ble_status', function(data) {
+            const isWeight = (data.kind === 'weight');
+            const box = isWeight ? $('#weightPairFeedback') : $('#heightPairFeedback');
+            const btn = isWeight ? $('#btnCheckWeightBle') : $('#btnCheckHeightBle');
+            box.show();
+            if (data.status === 'scanning') {
+                box.css({'background': '#eff6ff', 'color': '#1e40af'})
+                   .html('<i class="fas fa-spinner fa-spin"></i> ' + data.message);
+            } else if (data.status === 'connected') {
+                box.css({'background': '#dcfce7', 'color': '#166534'})
+                   .html('<i class="fas fa-check-circle"></i> ' + data.message);
+                btn.prop('disabled', false).html('<i class="fab fa-bluetooth-b"></i> Scan & Cek Koneksi');
+                checkAnthroStatus();
+            } else if (data.status === 'error') {
+                box.css({'background': '#fee2e2', 'color': '#991b1b'})
+                   .html('<i class="fas fa-exclamation-triangle"></i> ' + data.message);
+                btn.prop('disabled', false).html('<i class="fab fa-bluetooth-b"></i> Scan & Cek Koneksi');
+                checkAnthroStatus();
             }
         });
     } catch (e) {}

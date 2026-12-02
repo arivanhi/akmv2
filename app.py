@@ -634,6 +634,16 @@ def load_calibration():
             "mac": os.getenv("BLE_PRINTER_MAC", "DC:0D:51:61:2D:52").upper(),
             "name": "RPP02N",
             "model": "POS Printer 58 MP58"
+        },
+        "weight_scale": {
+            "mac": os.getenv("BLE_WEIGHT_MAC", "BC:0F:B7:1B:6E:B0").upper(),
+            "name": os.getenv("BLE_WEIGHT_NAME", "eufy T9120"),
+            "model": "Eufy Smart Scale A1 (T9120)"
+        },
+        "height_sensor": {
+            "mac": os.getenv("BLE_HEIGHT_MAC", "DC:B4:D9:8C:4C:1E").upper(),
+            "name": os.getenv("BLE_HEIGHT_NAME", "bleScaleHeight"),
+            "model": "ESP32-C3 Ultrasonik (HC-SR04)"
         }
     }
     if os.path.exists(CALIBRATION_FILE):
@@ -692,6 +702,7 @@ def on_mqtt_connect(client, userdata, flags, reason_code, properties=None):
     client.subscribe("medical/spo2")
     client.subscribe("medical/spektro")
     client.subscribe("medical/omron")
+    client.subscribe("medical/anthro_ble")
     client.subscribe(MQTT_PREDICTION_TOPIC)
     client.subscribe("akm/connect")
 
@@ -718,15 +729,22 @@ def on_mqtt_message(client, userdata, msg):
         socketio.emit("omron_pair_status", data)
         return
 
-    # 1. Progress pemindaian dari sensor_publisher Kopersakti maupun Tensimeter BLE Omron
+    # 0b. Status Pairing & Cek Koneksi Timbangan / Tinggi Badan BLE (medical/anthro_ble)
+    if topic == "medical/anthro_ble":
+        socketio.emit("anthro_ble_status", data)
+        return
+
+    # 1. Progress pemindaian dari sensor_publisher Kopersakti, Omron, maupun Antropometri BLE
     if status == "scanning":
+        src_kind = "omron" if topic == "medical/omron" else ("ble_anthro" if topic == MQTT_PREDICTION_TOPIC else "sensor")
         socketio.emit("measurement_progress", {
             "remaining": data.get("remaining", 0),
             "progress": data.get("progress", 0),
             "frames_collected": data.get("frames_collected"),
             "message": data.get("message"),
             "stage": data.get("stage"),
-            "source": "omron" if topic == "medical/omron" else "sensor"
+            "type": data.get("type", target_mode),
+            "source": src_kind
         })
         return
 
@@ -892,12 +910,29 @@ def on_mqtt_message(client, userdata, msg):
         return
 
     # 6. Hasil BLE Tinggi & Berat Badan (akm/prediction_data)
-    if topic == MQTT_PREDICTION_TOPIC:
+    if topic == MQTT_PREDICTION_TOPIC and status == "done":
         dtype = data.get("type")
         if dtype in ("berat_badan", "tinggi_badan"):
+            val = float(data.get("value", 0))
+            log_stype = "berat_eufy_ble" if dtype == "berat_badan" else "tinggi_esp32_ble"
+            log_id = save_raw_sensor_log(
+                log_stype,
+                {
+                    "value": val,
+                    "mac": data.get("mac", ""),
+                    "device_name": data.get("device_name", ""),
+                    "source": data.get("source", "")
+                },
+                val,
+                raw_frames={"raw_hex": data.get("raw_hex") or data.get("raw_str") or ""}
+            )
             socketio.emit("measurement_update", {
                 "type": dtype,
-                "value": float(data.get("value", 0))
+                "value": val,
+                "source": data.get("source", "ble"),
+                "device_name": data.get("device_name", ""),
+                "mac": data.get("mac", ""),
+                "raw_log_id": log_id
             })
 
 
@@ -2255,9 +2290,141 @@ def reset_bt():
         p_cfg = get_printer_config()
         if p_cfg.get("mac"):
             subprocess.run(["bluetoothctl", "trust", p_cfg["mac"]], capture_output=True, timeout=4)
+        cal_cfg = load_calibration()
+        for skey in ("weight_scale", "height_sensor"):
+            smac = (cal_cfg.get(skey) or {}).get("mac")
+            if smac:
+                subprocess.run(["bluetoothctl", "trust", smac], capture_output=True, timeout=4)
         return jsonify({"status": "success", "message": "Adapter Bluetooth berhasil direset (Mode LE aktif)."})
     except Exception as e:
         return jsonify({"status": "error", "message": f"Gagal reset Bluetooth: {e}"})
+
+
+def _probe_bluez_device_info(mac: str, default_name: str) -> dict:
+    info = {
+        "mac": mac,
+        "name": default_name,
+        "seen_in_bluez": False,
+        "trusted": False,
+        "connected": False
+    }
+    if not mac:
+        return info
+    try:
+        proc = subprocess.run(["bluetoothctl", "info", mac], capture_output=True, text=True, timeout=4)
+        out = proc.stdout or ""
+        if out.strip() and "not available" not in out.lower():
+            info["seen_in_bluez"] = True
+            for line in out.splitlines():
+                s = line.strip()
+                if s.startswith("Name:"):
+                    val = s.split(":", 1)[1].strip()
+                    if val:
+                        info["name"] = val
+                elif s.startswith("Trusted:"):
+                    info["trusted"] = (s.split(":", 1)[1].strip().lower() == "yes")
+                elif s.startswith("Connected:"):
+                    info["connected"] = (s.split(":", 1)[1].strip().lower() == "yes")
+    except Exception:
+        pass
+    return info
+
+
+@app.route("/api/hardware/anthro_status")
+def api_anthro_status():
+    if g.user is None:
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+    cfg = load_calibration()
+    ws = cfg.get("weight_scale") if isinstance(cfg.get("weight_scale"), dict) else {}
+    hs = cfg.get("height_sensor") if isinstance(cfg.get("height_sensor"), dict) else {}
+
+    w_mac = (ws.get("mac") or "BC:0F:B7:1B:6E:B0").strip().upper()
+    h_mac = (hs.get("mac") or "DC:B4:D9:8C:4C:1E").strip().upper()
+
+    w_bz = _probe_bluez_device_info(w_mac, ws.get("name") or "eufy T9120")
+    h_bz = _probe_bluez_device_info(h_mac, hs.get("name") or "bleScaleHeight")
+
+    return jsonify({
+        "status": "success",
+        "weight_scale": {
+            **w_bz,
+            "model": ws.get("model") or "Eufy Smart Scale A1 (T9120)",
+            "paired_at": ws.get("paired_at") or None,
+            "battery": ws.get("battery")
+        },
+        "height_sensor": {
+            **h_bz,
+            "model": hs.get("model") or "ESP32-C3 Ultrasonik (HC-SR04)",
+            "paired_at": hs.get("paired_at") or None,
+            "last_value": hs.get("last_value")
+        }
+    })
+
+
+@app.route("/api/hardware/weight_save_mac", methods=["POST"])
+def api_weight_save_mac():
+    if g.user is None:
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+    payload = request.get_json(silent=True) or {}
+    new_mac = (payload.get("mac") or request.form.get("mac") or "").strip().upper()
+    if not new_mac or len(new_mac) != 17 or new_mac.count(":") != 5:
+        return jsonify({"status": "error", "message": "Format MAC Address timbangan tidak valid (contoh: BC:0F:B7:1B:6E:B0)."}), 400
+    cfg = load_calibration()
+    ws = cfg.get("weight_scale") if isinstance(cfg.get("weight_scale"), dict) else {}
+    ws["mac"] = new_mac
+    ws["name"] = ws.get("name") or "eufy T9120"
+    ws["model"] = ws.get("model") or "Eufy Smart Scale A1 (T9120)"
+    cfg["weight_scale"] = ws
+    with open(CALIBRATION_FILE, "w") as f:
+        json.dump(cfg, f, indent=4)
+    subprocess.run(["bluetoothctl", "trust", new_mac], capture_output=True, timeout=4)
+    return jsonify({"status": "success", "message": f"MAC Address Timbangan ({new_mac}) berhasil disimpan."})
+
+
+@app.route("/api/hardware/height_save_mac", methods=["POST"])
+def api_height_save_mac():
+    if g.user is None:
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+    payload = request.get_json(silent=True) or {}
+    new_mac = (payload.get("mac") or request.form.get("mac") or "").strip().upper()
+    if not new_mac or len(new_mac) != 17 or new_mac.count(":") != 5:
+        return jsonify({"status": "error", "message": "Format MAC Address sensor tinggi tidak valid (contoh: DC:B4:D9:8C:4C:1E)."}), 400
+    cfg = load_calibration()
+    hs = cfg.get("height_sensor") if isinstance(cfg.get("height_sensor"), dict) else {}
+    hs["mac"] = new_mac
+    hs["name"] = hs.get("name") or "bleScaleHeight"
+    hs["model"] = hs.get("model") or "ESP32-C3 Ultrasonik (HC-SR04)"
+    cfg["height_sensor"] = hs
+    with open(CALIBRATION_FILE, "w") as f:
+        json.dump(cfg, f, indent=4)
+    subprocess.run(["bluetoothctl", "trust", new_mac], capture_output=True, timeout=4)
+    return jsonify({"status": "success", "message": f"MAC Address Alat Tinggi Badan ({new_mac}) berhasil disimpan."})
+
+
+@app.route("/api/hardware/weight_pair_check", methods=["POST"])
+def api_weight_pair_check():
+    if g.user is None:
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+    payload = request.get_json(silent=True) or {}
+    req_mac = (payload.get("mac") or request.form.get("mac") or "").strip().upper() or None
+    mqtt_client.publish("medical/cmd/anthro_ble", json.dumps({"cmd": "check_weight", "mac": req_mac}))
+    return jsonify({
+        "status": "started",
+        "message": "Memindai Timbangan BLE eufy T9120... Injak timbangan sebentar agar layar LED-nya menyala."
+    })
+
+
+@app.route("/api/hardware/height_pair_check", methods=["POST"])
+def api_height_pair_check():
+    if g.user is None:
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+    payload = request.get_json(silent=True) or {}
+    req_mac = (payload.get("mac") or request.form.get("mac") or "").strip().upper() or None
+    mqtt_client.publish("medical/cmd/anthro_ble", json.dumps({"cmd": "check_height", "mac": req_mac}))
+    return jsonify({
+        "status": "started",
+        "message": "Memindai Alat Ukur Tinggi Badan BLE (bleScaleHeight)..."
+    })
 
 
 # ── Perbaikan Total Manajemen WiFi via NetworkManager D-Bus ──
@@ -3400,7 +3567,7 @@ def laporan_evaluasi():
             FROM raw_sensor_data r
             LEFT JOIN patients p ON p.id = r.patient_id
             ORDER BY r.id DESC
-            LIMIT 80
+            LIMIT 500
             """
         )
         for row in cur.fetchall():

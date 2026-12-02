@@ -196,16 +196,16 @@
 </div>
 
 <div id="anthropometryModal" class="modal-overlay" style="display: none; z-index: 2000;">
-    <div class="modal-content" style="max-width: 440px; text-align: center;">
-        <h3 id="anthroTitle" style="margin-bottom: 10px;">Pengukuran Fisik</h3>
-        <p style="font-size: 0.95rem; color: #666; margin-bottom: 15px;">
-            Gunakan sensor Bluetooth otomatis atau masukkan angka secara manual:
-        </p>
-        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <input type="number" step="0.1" id="manualAnthroInput" class="form-control" placeholder="Masukkan angka..." style="flex: 2; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 1.1rem;">
+    <div class="modal-content" style="max-width: 480px; text-align: center;">
+        <h3 id="anthroTitle" style="margin-bottom: 8px;">Pengukuran Fisik</h3>
+        <div id="anthroBleHintBox" style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 8px; padding: 9px 12px; font-size: 0.86rem; text-align: left; margin-bottom: 14px; line-height: 1.45;">
+            Gunakan perangkat Bluetooth Low Energy (BLE) otomatis atau masukkan angka secara manual.
+        </div>
+        <div style="display: flex; gap: 10px; margin-bottom: 16px;">
+            <input type="number" step="0.1" id="manualAnthroInput" class="form-control" placeholder="Masukkan angka..." style="flex: 2; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 1.05rem;">
             <button id="btnSaveManualAnthro" class="btn-modal btn-success" style="flex: 1;">Simpan Manual</button>
         </div>
-        <div style="border-top: 1px solid #eee; padding-top: 15px; display: flex; gap: 10px;">
+        <div style="border-top: 1px solid #eee; padding-top: 14px; display: flex; gap: 10px;">
             <button id="btnCancelAnthro" class="btn-modal btn-secondary" style="flex: 1;">Batal</button>
             <button id="btnStartBleAnthro" class="btn-modal btn-primary" style="flex: 2;">
                 <i class="fab fa-bluetooth-b"></i> Baca dari BLE
@@ -753,10 +753,54 @@
             }
         }
 
+        function updateBmiIndicator() {
+            const tb = parseFloat(currentSessionData.results['tinggi_badan'] || 0);
+            const bb = parseFloat(currentSessionData.results['berat_badan'] || 0);
+            const bbBox = $(`.result-box[data-type="berat_badan"]`);
+            if (tb >= 50 && bb >= 2) {
+                const m = tb / 100.0;
+                const imt = bb / (m * m);
+                let kat = "Normal";
+                if (imt < 18.5) kat = "Berat Kurang";
+                else if (imt < 25.0) kat = "IMT Normal";
+                else if (imt < 30.0) kat = "Berat Berlebih";
+                else kat = "Obesitas";
+                bbBox.find(".classification-status").text(`${kat} (IMT ${imt.toFixed(1)})`);
+            }
+        }
+
+        function openAnthroModal(type, flag, label, isRepeat = false) {
+            pendingMeasurement = { type, flag, label };
+            const isHeight = (type === 'tinggi_badan');
+            const unit = isHeight ? 'cm (cth: 168.5)' : 'kg (cth: 62.4)';
+            $("#anthroTitle").text(`${isRepeat ? 'Ulangi ' : ''}${label}`);
+            $("#manualAnthroInput").val("").attr("placeholder", `Masukkan dalam ${unit}`);
+            if (isHeight) {
+                $("#anthroBleHintBox").html(
+                    `<i class="fab fa-bluetooth-b"></i> <strong>Stadiometer BLE (bleScaleHeight • DC:B4:D9:8C:4C:1E):</strong><br>` +
+                    `Klik <strong>Baca dari BLE</strong>, minta pasien berdiri tegak di bawah sensor, lalu tekan <strong>Tombol 1 (UKUR/HOLD)</strong> pada alat tinggi badan.`
+                );
+                $("#btnStartBleAnthro").html('<i class="fab fa-bluetooth-b"></i> Baca dari BLE (bleScaleHeight)');
+            } else {
+                $("#anthroBleHintBox").html(
+                    `<i class="fab fa-bluetooth-b"></i> <strong>Timbangan BLE (eufy T9120 • BC:0F:B7:1B:6E:B0):</strong><br>` +
+                    `Klik <strong>Baca dari BLE</strong>, lalu minta pasien naik dan berdiri tenang di tengah timbangan hingga angka terkunci.`
+                );
+                $("#btnStartBleAnthro").html('<i class="fab fa-bluetooth-b"></i> Baca dari BLE (eufy T9120)');
+            }
+            $("#anthropometryModal").css("display", "flex");
+        }
+
         function executeMeasurement(type, flag, label) {
             if (flag === "tensi_omron") {
                 $("#loadingTitle").text("Menunggu Tensimeter Omron HEM-7156T...");
-                $("#loadingText").text("Silakan tekan tombol START/STOP pada tensimeter Omron untuk mengukur (atau tekan tombol Bluetooth di tensimeter)...");
+                $("#loadingText").text("Silakan tekan tombol START/STOP pada tensimeter Omron untuk mengukur...");
+            } else if (String(flag) === "6" || type === "berat_badan") {
+                $("#loadingTitle").text("Menghubungkan Timbangan BLE (eufy T9120)...");
+                $("#loadingText").text("Silakan naik ke atas timbangan eufy T9120 dan berdiri tenang hingga angka terkunci...");
+            } else if (String(flag) === "5" || type === "tinggi_badan") {
+                $("#loadingTitle").text("Menghubungkan Alat Tinggi Badan BLE (bleScaleHeight)...");
+                $("#loadingText").text("Pastikan alat tinggi menyala, berdiri tegak di bawah sensor, lalu tekan Tombol 1 (UKUR/HOLD)...");
             } else {
                 $("#loadingTitle").text(`Mengukur ${label}...`);
                 $("#loadingText").text("Menyiapkan sensor & kalibrasi optik...");
@@ -810,11 +854,7 @@
                 $("#btnProceedMeasurement").text("OK, Mulai Scan (5 dtk)");
                 $("#instructionModal").css("display", "flex");
             } else if (['tinggi_badan', 'berat_badan'].includes(type)) {
-                pendingMeasurement = { type, flag, label };
-                const unit = (type === 'tinggi_badan') ? 'cm (cth: 168.5)' : 'kg (cth: 62.4)';
-                $("#anthroTitle").text(`Ulangi Input ${label}`);
-                $("#manualAnthroInput").val("").attr("placeholder", `Masukkan dalam ${unit}`);
-                $("#anthropometryModal").css("display", "flex");
+                openAnthroModal(type, flag, label, true);
             } else {
                 executeMeasurement(type, flag, label);
             }
@@ -970,11 +1010,7 @@
                 $("#btnProceedMeasurement").text("OK, Mulai Scan (5 dtk)");
                 $("#instructionModal").css("display", "flex");
             } else if (['tinggi_badan', 'berat_badan'].includes(type)) {
-                pendingMeasurement = { type, flag, label };
-                const unit = (type === 'tinggi_badan') ? 'cm (cth: 168.5)' : 'kg (cth: 62.4)';
-                $("#anthroTitle").text(`Input ${label}`);
-                $("#manualAnthroInput").val("").attr("placeholder", `Masukkan dalam ${unit}`);
-                $("#anthropometryModal").css("display", "flex");
+                openAnthroModal(type, flag, label, false);
             } else {
                 executeMeasurement(type, flag, label);
             }
@@ -1061,8 +1097,11 @@
             const type = pendingMeasurement.type;
             const unit = (type === 'tinggi_badan') ? 'cm' : 'kg';
             $("#anthropometryModal").hide();
-            $(`.result-box[data-type="${type}"] .value`).text(`${val} ${unit}`);
+            const box = $(`.result-box[data-type="${type}"]`);
+            box.find(".value").text(`${val} ${unit}`);
+            box.find(".measure-status").text("Input Manual");
             currentSessionData.results[type] = val;
+            updateBmiIndicator();
             showPendingCardActions(type);
             pendingMeasurement = null;
         });
@@ -1131,12 +1170,13 @@
 
         socket.on("measurement_progress", function (data) {
             if (data.source === "omron") {
-                const remTxt = data.remaining !== undefined ? ` (Sisa ${data.remaining} dtk)` : "";
-                $("#loadingText").text((data.message || "Menunggu sinyal Tensimeter Omron HEM-7156T...") + remTxt);
+                $("#loadingText").text(data.message || "Menunggu sinyal Tensimeter Omron HEM-7156T...");
+            } else if (data.source === "ble_anthro") {
+                $("#loadingText").text(data.message || "Menghubungkan perangkat BLE...");
             } else if (data.remaining !== undefined) {
                 const pct = data.progress || 0;
                 const frameTxt = data.frames_collected ? ` • ${data.frames_collected} sampel spektral` : "";
-                $("#loadingText").text(`Mengumpulkan data sensor: ${pct}% (Sisa ${data.remaining} dtk${frameTxt})...`);
+                $("#loadingText").text(`Mengumpulkan data sensor: ${pct}%${frameTxt}...`);
             } else if (data.current && data.target > 0) {
                 const pct = Math.round((data.current / data.target) * 100);
                 $("#loadingText").text(`Mengumpulkan data: ${pct}%`);
@@ -1224,13 +1264,21 @@
                 showPendingCardActions('suhu');
             }
             else if (data.type === 'berat_badan' && !confirmedTypes.has('berat_badan')) {
-                $(`.result-box[data-type="berat_badan"] .value`).text(`${data.value} kg`);
+                const box = $(`.result-box[data-type="berat_badan"]`);
+                box.find(".value").text(`${data.value} kg`);
+                box.find(".measure-status").html(`<i class="fab fa-bluetooth-b"></i> ${data.device_name || 'eufy T9120'} (BLE)`);
                 currentSessionData.results['berat_badan'] = parseFloat(data.value);
+                if (data.raw_log_id) currentSessionData.raw_log_ids['berat_badan'] = data.raw_log_id;
+                updateBmiIndicator();
                 showPendingCardActions('berat_badan');
             }
             else if (data.type === 'tinggi_badan' && !confirmedTypes.has('tinggi_badan')) {
-                $(`.result-box[data-type="tinggi_badan"] .value`).text(`${data.value} cm`);
+                const box = $(`.result-box[data-type="tinggi_badan"]`);
+                box.find(".value").text(`${data.value} cm`);
+                box.find(".measure-status").html(`<i class="fab fa-bluetooth-b"></i> ${data.device_name || 'bleScaleHeight'} (BLE)`);
                 currentSessionData.results['tinggi_badan'] = parseFloat(data.value);
+                if (data.raw_log_id) currentSessionData.raw_log_ids['tinggi_badan'] = data.raw_log_id;
+                updateBmiIndicator();
                 showPendingCardActions('tinggi_badan');
             }
         });
