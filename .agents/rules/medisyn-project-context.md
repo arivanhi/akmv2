@@ -7,7 +7,7 @@ Dokumen aturan konteks otomatis untuk Google Antigravity saat membuka workspace 
 - **Repositori GitHub**: `https://github.com/arivanhi/akmv2.git` (branch utama: `main`).
 - **Perangkat Target (Live Raspberry Pi)**:
   - Model: Raspberry Pi 5 (8GB RAM), OS Debian 13 (Trixie) arm64, layar sentuh 7" `QDTECH MPI7002` (`1024x600`).
-  - Host / SSH: `admin@192.168.100.19` (sebelumnya `192.168.100.166`, password: `admin`, direktori aplikasi: `/home/admin/akmv2`).
+  - Host / SSH: `admin@192.168.100.166` (sebelumnya sempat `192.168.100.19`, password: `admin`, direktori aplikasi: `/home/admin/akmv2`).
   - Kiosk Autostart: `~/.config/labwc/autostart` menjalankan `/home/admin/akmv2/kiosk_autostart.sh` (Chromium fullscreen `http://127.0.0.1:5000`).
   - Penting: Jangan memutus koneksi `wlan0` saat mengakses Raspi melalui SSH.
 
@@ -55,4 +55,5 @@ Dokumen aturan konteks otomatis untuk Google Antigravity saat membuka workspace 
 - **Alur Konfirmasi Pengukuran**: Kartu hasil menampilkan tombol `[Ulang]` dan `[Selesai]` -> memunculkan modal konfirmasi *"Apakah hasil pengukuran berikut sudah sesuai semua?"* -> mengunci parameter yang sudah sesuai dan mengubah tombol pilihannya menjadi **abu-abu (`grey`)**.
 - **Penguncian Menu Navigasi Selama Sesi Pengukuran**: Saat sesi pengukuran pasien sedang berjalan di `templates/measure.html`, seluruh menu navigasi di *sidebar* otomatis dikunci (`.sidebar.session-locked` dengan ikon gembok & *toast* peringatan) agar operator tidak salah menekan menu lain di tengah sesi. Menu kembali terbuka otomatis setelah menekan **`Simpan & Selesai Sesi`** atau **`Ganti Pasien Lain`**.
 - **Sidebar & Logo**: Saat sidebar di-*minimize*, hanya menampilkan ikon huruf **`M` MEDISYN** (`static/img/logo_medisyn_icon.png`). File master PNG resolusi tinggi `300 DPI` tersimpan di folder `logo/` (`logo_m.png`, `logo_medisyn_penuh.png`, `logo_udinus.png`).
+- **Buku Panduan Penggunaan (PDF)**: Panduan operasional & teknis lengkap 8 halaman A4 tersimpan di `panduan/Panduan_Penggunaan_MEDISYN.pdf`.
 - Riwayat percakapan lengkap pembangunan sistem ini tersimpan di `HANDOFF_CHAT_HISTORY.md`.

@@ -2,7 +2,7 @@
 
 - **Conversation ID Asal**: `f102eaa7-bbbc-4d6f-8e49-f5494584f4de`
 - **Repositori GitHub**: `https://github.com/arivanhi/akmv2.git` (`main`)
-- **Tanggal Export**: 2026-11-21
+- **Tanggal Export Terakhir**: 2026-12-02
 
 ---
 
@@ -32,21 +32,24 @@ Jika menggunakan paket ZIP `antigravity_export_medisyn_f102eaa7.zip`, ekstrak fo
 ---
 
 ## Ringkasan Status Teknis Terakhir
-1. **Stack Docker di Raspberry Pi (`admin@192.168.100.19`, `/home/admin/akmv2`)**:
-   - `akmv2_web` (`http://192.168.100.19:5000` — akun default `admin`/`admin123`, `operator`/`operator123`)
+1. **Stack Docker di Raspberry Pi (`admin@192.168.100.166`, `/home/admin/akmv2` — sebelumnya sempat `192.168.100.19`)**:
+   - `akmv2_web` (`http://192.168.100.166:5000` — akun default `admin`/`admin123`, `operator`/`operator123`)
    - `akmv2_postgres` (`5433:5432`, DB `health_monitoring_db`, user `admin`, pass `akmv2_udinus_password`)
    - `akmv2_mqtt` (`1883:1883`)
-   - `akmv2_adminer` (`http://192.168.100.19:8080`, Server: `db`, User: `admin`, Pass: `akmv2_udinus_password`, DB: `health_monitoring_db`)
-2. **Sensor I2C (`/dev/i2c-1`) & Tensimeter BLE Omron HEM-7156T**:
+   - `akmv2_adminer` (`http://192.168.100.166:8080`, Server: `db`, User: `admin`, Pass: `akmv2_udinus_password`, DB: `health_monitoring_db`)
+2. **Sensor I2C (`/dev/i2c-1`) & Ekosistem Perangkat BLE**:
    - `0x5A` (`MLX90614` Suhu `5s`), `0x57` (`MAX30102` SpO2/BPM/Tensi `6s`), `0x49` (`AS7265x` 18-Kanal `7s` @ `~3.4 Hz`, filter IQR + L2 norm, kanal literatur untuk Gula Darah, Kolesterol, dan Asam Urat).
-   - **Tekanan Darah (2 Metode Pembacaan)**:
-     1. **Tensimeter BLE Omron HEM-7156T** (`BLEsmart_0000057A005FBFE225DC`, MAC `00:5F:BF:E2:25:DC`, Service `0x1810` / Characteristic `0x2A35` IEEE-11073 16-bit SFLOAT, sudah *Paired, Bonded, & Trusted* di BlueZ Raspi, lengkap dengan fitur **Scan & Pair Omron (`-P-`)** di menu `Pengaturan` & modal `Mengukur`).
-     2. **Sensor Oximeter MAX30102 (`0x57`)** (Estimasi *Pulse Wave Analysis* 6 detik).
+   - **Tekanan Darah (2 Metode & Mode Pembanding Ganda)**:
+     1. **Tensimeter BLE Omron HEM-7156T** (`BLEsmart_0000057A005FBFE225DC`, MAC `00:5F:BF:E2:25:DC`, Service `0x1810` / Characteristic `0x2A35` IEEE-11073 16-bit SFLOAT, otomatis mengisi kartu Tensi + Detak Jantung `BPM`, lengkap dengan fitur **Scan & Pair Omron (`-P-`)**).
+     2. **Sensor Oximeter MAX30102 (`0x57`)** (Estimasi *Pulse Wave Analysis* 6 detik + fitur pembanding berdampingan dengan Omron untuk auto-kalibrasi & ML fine-tuning).
+   - **Alat Ukur Tinggi Badan Ultrasonik BLE (`bleScaleHeight`)**: Firmware Arduino `ESP32-C3 Super Mini + HC-SR04 + OLED 0.91" 128x32 + 3 Push Button` di `firmware/esp32c3_height_ble/` (Service `4fafc201...` / Char `beb5483e...`).
+   - **POS Printer 58 MP58 (`RPP02N` BLE & USB)**: Cetak struk nirkabel via BLE ke `DC:0D:51:61:2D:52` (`ControllerMode = le`, tanpa PIN klasik) dengan fallback USB (`0x0416:0x5011`).
 3. **Dataset Ground-Truth & Machine Learning**:
-   - Tabel `raw_sensor_data` menyimpan `raw_values` (18 kanal), `raw_frames` (`N×18` sampel waktu), `context_features`, `ground_truth_value`, serta log `tensi_omron_ble`.
-   - Fitur input *Ground-Truth* aktif di halaman `Mengukur` & `Evaluasi AI`, lengkap dengan ekspor CSV/JSON dan tombol pelatihan model ML.
-4. **Branding MEDISYN & Logo**:
-   - Seluruh UI menggunakan identitas **MEDISYN** (*Medical System Integration*), tanpa logo Dinkes, mode *minimize* sidebar memakai ikon `M`, tombol pengukuran yang sudah selesai berwarna *grey*, dan file master PNG `300 DPI` tersimpan di `logo/` (`logo_m.png`, `logo_medisyn_penuh.png`, `logo_udinus.png`).
+   - Tabel `raw_sensor_data` menyimpan `raw_values` (18 kanal), `raw_frames` (`N×18` sampel waktu + gelombang PPG), `context_features`, `ground_truth_value`, serta pasangan `tensi_omron_ble` vs `MAX30102`.
+   - Fitur input *Ground-Truth*, **Auto-Kalibrasi Tensi & BPM dari Omron**, ekspor CSV/JSON, dan tombol pelatihan ulang model ML aktif di halaman `Mengukur`, `Pengaturan`, & `Evaluasi AI`.
+4. **Branding MEDISYN, Proteksi UI, & Buku Panduan PDF**:
+   - Identitas **MEDISYN** (*Medical System Integration*), tanpa logo Dinkes, mode *minimize* sidebar memakai ikon `M`, penguncian menu sidebar otomatis selama sesi ukur aktif (`.sidebar.session-locked`), tombol pengukuran selesai berwarna *grey*, dan master PNG `300 DPI` di `logo/` (`logo_m.png`, `logo_medisyn_penuh.png`, `logo_udinus.png`).
+   - **Buku Panduan Penggunaan (PDF)**: Tersimpan di `panduan/Panduan_Penggunaan_MEDISYN.pdf` (8 halaman A4 siap cetak).
 
 ---
 
@@ -747,5 +750,25 @@ untuk librariesnya ada di sini `C:\Users\ariva\OneDrive - Universitas Diponegoro
    - **Perbaikan & Hasil Uji Kompilasi**: Memindahkan `struct ButtonEvents` beserta prototipe fungsi eksplisit ke bagian atas berkas (sebelum seluruh fungsi/class) dan mengganti `min/max` float ke `fminf/fmaxf` (`<math.h>`). Diverifikasi langsung menggunakan `arduino-cli` pada `esp32:esp32@3.3.12` + `OneDrive\Documents\Arduino\libraries` dengan hasil **sukses `exit code 0`** (`Sketch uses 676497 bytes / 51%`, `Global variables 19928 bytes / 6%`).
 2. **Perbandingan Teknis Kode Pembanding vs `esp32c3_height_ble.ino`**:
    - Menjelaskan perbedaan rumus tinggi badan (`Tinggi Tiang - Jarak` vs jarak mentah), ukuran OLED (`0.91" 128x32` vs `0.96" 128x64` di mana `y=45..60` terpotong di layar 0.91"), keamanan pin ESP32-C3 (`GPIO6/7` bebas konflik vs `GPIO8/9` yang bentrok dengan LED onboard & tombol `BOOT`), 3 tombol non-blocking + simpan NVS Flash vs 1 tombol `delay(5000)`, filter median + timeout vs rata-rata tanpa timeout, serta jaminan sinkronisasi notifikasi BLE saat `HOLD` ke `ble_scale_service.py`.
+
+---
+
+### Turn 27 (2026-12-02 07:20:00 +07:00)
+**USER:**
+
+cek @[akmv2/HANDOFF_CHAT_HISTORY.md] lagi dan folder akmv2 lagi, karena ada pembaruan. setelah itu tolong buatkan panduan cara menggunakan medysin ini ya. berupa pdf. simpan di folder akmv2>panduan, update file .mdnya. alatnya sekarang di ip address 192.168.100.166
+
+**ANTIGRAVITY:**
+
+1. **Audit Pembaruan Multi-PC (`Turns 19–26`, Commit `feb4311` s/d `cc616d8`) & Cek Unit Live (`192.168.100.166`)**:
+   - Memeriksa seluruh pembaruan terkini di `akmv2`: integrasi Tensimeter BLE `Omron HEM-7156T` + pengisian `BPM` otomatis + mode pembanding ganda & auto-kalibrasi/ML terhadap `MAX30102`, penguncian menu sidebar selama sesi pengukuran (`.sidebar.session-locked`), integrasi POS Printer 58 MP58 (`RPP02N` BLE), serta firmware alat ukur tinggi badan ultrasonik BLE `ESP32-C3 Super Mini + HC-SR04 + OLED 0.91" + 3 Push Button` (`firmware/esp32c3_height_ble/`).
+   - Memverifikasi unit Raspberry Pi aktif kembali di **`admin@192.168.100.166`** dengan keempat container Docker (`akmv2_web`, `akmv2_postgres`, `akmv2_mqtt`, `akmv2_adminer`) berstatus *healthy*.
+2. **Pembuatan Buku Panduan Penggunaan PDF (`panduan/Panduan_Penggunaan_MEDISYN.pdf`)**:
+   - Menyusun dokumen panduan operasional & teknis profesional sebanyak **8 halaman A4 siap cetak** lengkap dengan identitas logo UDINUS & MEDISYN `300 DPI`, mencakup:
+     - **Bab 1–3**: Spesifikasi 9 parameter sensor I2C & BLE, menyalakan unit Kiosk (`http://192.168.100.166:5000`), login Operator/Admin, *Touch Virtual Keyboard*, *Sidebar Minimize (`M`)* & penguncian sesi, serta registrasi pasien baru/lama.
+     - **Bab 4**: Prosedur langkah demi langkah tiap sensor (`Spektro 3-in-1 AS7265x`, `Omron HEM-7156T BLE` vs `Sensor MAX30102` + mode pembanding ganda, `Oximeter SpO2/BPM`, `Suhu IR MLX90614`, serta panduan 3 tombol fisik alat tinggi badan BLE `bleScaleHeight` termasuk *Auto-Tare* 1,5 detik).
+     - **Bab 5–8**: Alur konfirmasi `Ulang` / `Selesai` (tombol abu-abu), cetak struk ke `POS Printer 58 MP58 (RPP02N BLE)`, tabel nilai rujukan klinis normal/abnormal, riwayat & grafik tren, ekspor CSV & kirim API Puskesmas/Dinkes, panduan Admin (cek bus I2C, WiFi, pairing BLE `-P-` & `RPP02N`, kalibrasi offset, input *Ground-Truth* & retraining ML), prosedur *Safe Shutdown*, serta tabel *Troubleshooting* lapangan.
+3. **Pembaruan Dokumentasi `.md` & Sinkronisasi GitHub + Raspberry Pi (`192.168.100.166`)**:
+   - Memperbarui `.agents/rules/medisyn-project-context.md`, `HANDOFF_CHAT_HISTORY.md` (beserta salinan `EXPORT_CHAT_MEDISYN_AKMV2.md`), dan `README.md` dengan IP aktif `192.168.100.166` serta tautan buku panduan PDF, lalu melakukan *commit & push* ke GitHub (`origin/main`) dan *git pull* pada `/home/admin/akmv2` di Raspberry Pi.
 
 ---
