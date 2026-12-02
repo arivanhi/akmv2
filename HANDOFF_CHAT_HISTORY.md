@@ -812,3 +812,26 @@ oh sama ganti tulisan fakultas teknik dan ft menjadi fakultas teknologi cerdas d
    - Memperbarui `README.md`, `.agents/rules/medisyn-project-context.md`, dan `HANDOFF_CHAT_HISTORY.md` (beserta `EXPORT_CHAT_MEDISYN_AKMV2.md`), melakukan *commit & push* ke GitHub (`origin/main`), serta menyinkronkan `/home/admin/akmv2` pada unit Raspberry Pi.
 
 ---
+
+### Turn 30 (2026-12-02 09:42:00 +07:00)
+**USER:**
+
+oke selanjutnya tambahakn fitur pengukuran tinggi badan dan berat badan. untuk berat badan alamat BLE yang saya kirimkan di gambar, lalu untuk tinggi badan ambil yang file .ino. kedua alat ini tambahkan juga di pengaturan untuk pairing dan cek koneksinya ya. serta buat halaman webnya responsif lagi ya, karena tulisan created by FTC Udinus tidak terlihat serta di bagian evaluasi AI perlu geser ke kanan. untuk di halaman evaluasi AI terdapat tabel data, buat pagination 10 data untuk setiap tabelnya, serta table halamannya dibuat prev 1 2 3 next ya
+*(Disertai 3 tangkapan layar nRF Connect: `eufy T9120` MAC `BC:0F:B7:1B:6E:B0` dengan Service `0xFFF0` & Manufacturer Data `<0x0FBC> 0xB71B6EB0CF000062020000000001AE649146`, serta `bleScaleHeight` MAC `DC:B4:D9:8C:4C:1E` Service `4fafc201-1fb5-459e-8fcc-c5c9c331914b` Char `beb5483e-36e1-4688-b7f5-ea07361b26a8` bernilai `"182.6"`)*
+
+**ANTIGRAVITY:**
+
+1. **Integrasi Penuh Pengukuran Berat Badan BLE (`eufy T9120`) & Tinggi Badan BLE (`bleScaleHeight`) + Hitung IMT Otomatis**:
+   - **`ble_scale_service.py` & `app.py`**:
+     - Menambahkan dekoder protokol **Eufy Smart Scale A1 (`eufy T9120`, MAC default `BC:0F:B7:1B:6E:B0`)** untuk frame 11-byte `0xCF` baik melalui notifikasi GATT `0xFFF4` (Service `0xFFF0`) maupun *BLE Advertisement Manufacturer Data* `<0x0FBC>` (`weight_kg = ((pkt[4] << 8) | pkt[3]) / 100.0`, status *live* `0x01` & terkunci `0x00`, verifikasi *checksum* XOR), serta pencatatan otomatis ke `raw_sensor_data` (`berat_eufy_ble`).
+     - Menambahkan akuisisi khusus stadiometer ultrasonik **`bleScaleHeight` (`firmware/esp32c3_height_ble/esp32c3_height_ble.ino`, MAC default `DC:B4:D9:8C:4C:1E`)** pada Service `4fafc201-1fb5-459e-8fcc-c5c9c331914b` & Characteristic `beb5483e-36e1-4688-b7f5-ea07361b26a8` (`NOTIFY` + *fallback* `READ` UTF-8 cm) beserta pencatatan ke `raw_sensor_data` (`tinggi_esp32_ble`).
+   - **`templates/measure.html`**: Memperbarui modal antropometri dengan petunjuk spesifik perangkat BLE, umpan balik pembacaan berat *real-time* di layar saat ditimbang, serta kalkulasi otomatis **Indeks Massa Tubuh (IMT / BMI)** ketika tinggi dan berat badan telah terukur.
+2. **Panel Pairing & Cek Koneksi Kedua Alat di Menu `Pengaturan` (`templates/settings.html`)**:
+   - Menambahkan kartu **Timbangan Berat Badan BLE (`eufy T9120`)** dan **Alat Ukur Tinggi Badan BLE (`bleScaleHeight`)** lengkap dengan kolom **Simpan MAC**, lencana status *real-time*, dan tombol aktif **Scan & Cek Koneksi** (`/api/hardware/weight_pair_check` & `/api/hardware/height_pair_check` via MQTT `medical/cmd/anthro_ble` -> `medical/anthro_ble`, membaca baterai `0x2A19` pada Eufy dan nilai `cm` pada `bleScaleHeight`, serta menjalankan `bluetoothctl trust`).
+3. **Perbaikan Responsivitas Layar Kiosk `1024x600` & Pagination `Prev 1 2 3 Next` (10 Data/Halaman) di `Evaluasi AI`**:
+   - **`static/style.css` & `templates/base.html`**: Mengatur `.sidebar` menjadi `flex-column` `100vh` (`position: sticky; top: 0` dengan `html, body { overflow-x: clip }`) dan memadatkan jarak item menu pada layar pendek sehingga logo UDINUS & teks **`Created by FTC UDINUS`** tampil 100% utuh di layar Kiosk `1024x600` (`footerBottomY: 592px <= 600px`).
+   - **`templates/evaluation.html`**: Mengatur `#content { flex: 1 1 0%; min-width: 0; }` dan merampingkan kolom tabel agar halaman **Evaluasi AI** bebas geser kanan (`scrollWidth == clientWidth` pada `1024x600`), serta menambahkan **pagination 10 baris per halaman** dengan navigasi **`Prev 1 2 3 Next`** pada setiap tabel data (`#tablePpgOmron` & `#tableGroundTruth`).
+4. **Pembaruan Buku Panduan PDF (`panduan/Panduan_Penggunaan_MEDISYN.pdf` — Edisi v3.0) & Sinkronisasi Live**:
+   - Memperbarui *screenshot* dan isi panduan PDF (tetap 14 halaman A4 tanpa keterangan waktu baca), memperbarui `README.md`, `.agents/rules/medisyn-project-context.md`, dan `HANDOFF_CHAT_HISTORY.md` (+ `EXPORT_CHAT_MEDISYN_AKMV2.md`), melakukan *commit & push* ke GitHub (`origin/main`), serta menyinkronkan dan memverifikasi langsung pada Raspberry Pi `192.168.100.166`.
+
+---
