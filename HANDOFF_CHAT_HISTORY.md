@@ -857,3 +857,21 @@ ok ada sedikit revisi untuk yang pagination tabelnya di evaluasi AI, prev 1 2 3 
 5. **Pembaruan Panduan PDF (`panduan/Panduan_Penggunaan_MEDISYN.pdf` — Edisi v3.1) & Sinkronisasi GitHub + Raspberry Pi (`192.168.100.166`)**.
 
 ---
+
+### Turn 32 (2026-12-02 17:30:00 +07:00)
+**USER:**
+
+ok dari panduan ini tolong buatkan file .md untuk narasi yang dibuatkan ke video ya
+
+**ANTIGRAVITY:**
+
+1. **Sinkronisasi Repositori Lokal ke `origin/main` (`60281bd`) & Ekstraksi Isi `panduan/Panduan_Penggunaan_MEDISYN.pdf` (Edisi Lengkap v3.1, 14 Halaman A4)**:
+   - Menyelaraskan repositori lokal `akmv2` dengan 9 *commit* terbaru dari GitHub (`5f38267` s/d `60281bd`) dan membaca seluruh isi 14 halaman panduan PDF v3.1 (Bab 1–11).
+2. **Pembuatan File Naskah & Narasi Video (`panduan/NARASI_VIDEO_PANDUAN_MEDISYN.md`)**:
+   - Menyusun naskah video lengkap (~10–12 menit, tanpa keterangan durasi baca sensor, menggunakan identitas **Fakultas Teknologi Cerdas (FTC) — UDINUS**) yang mencakup seluruh Bab 1 sampai Bab 11:
+     - **Bagian 1 — Storyboard & Narasi 10 Segmen**: Lengkap dengan *timecode*, referensi halaman PDF, arahan visual/B-Roll, teks layar (*lower third*), dan naskah *voice-over* untuk fisik koper, 3 klip sensor (`SENSOR 1/2/3`), pemasangan konektor ulir & daya 2 tahap, Login + Keyboard Sentuh + Minimize Sidebar (`M`), Input Pasien (*autocomplete*), Mengukur 9 parameter & 4 perangkat BLE (`Omron HEM-7156T`, `eufy T9120`, `bleScaleHeight`, `POS Printer 58 MP58`), BMI otomatis (gender/umur/berat/tinggi), kunci sidebar (`🔒`), Data Pengukuran & cetak 1 hari/range berlogo UDINUS+MEDISYN, menu Admin (Tambah User, Pengaturan 4 BLE, Kalibrasi Offset, WiFi/API, Evaluasi AI pagination `Prev 1 2 3 ... Next` & Ground-Truth ML), serta Shutdown aman & *troubleshooting*.
+     - **Bagian 2 — Naskah *Voice-Over* Murni**: Bebas tabel/simbol kode sehingga siap langsung dibaca di *teleprompter* atau dimasukkan ke AI Voice / TTS.
+     - **Bagian 3 — Opsi Pemecahan 2 Video Terpisah**: Episode 1 (Operasional Harian/Kader) & Episode 2 (Khusus Admin & Peneliti).
+3. **Pembaruan `README.md` & `HANDOFF_CHAT_HISTORY.md` serta *Commit & Push* ke GitHub (`origin/main`)**.
+
+---

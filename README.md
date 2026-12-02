@@ -4,6 +4,7 @@ Platform koper pemeriksaan kesehatan portabel terpadu dari **Fakultas Teknologi 
 
 ## Buku Panduan Penggunaan
 - **PDF Panduan Lengkap Perangkat Fisik & Menu Aplikasi (14 Halaman A4)**: [`panduan/Panduan_Penggunaan_MEDISYN.pdf`](panduan/Panduan_Penggunaan_MEDISYN.pdf) — mencakup foto bagian koper, 3 klip sensor jari (`SENSOR 1/2/3`), pemasangan konektor ulir, cara menyalakan & mematikan daya 2 tahap, serta *screenshot* seluruh menu beserta kegunaan dan cara menggunakannya.
+- **Naskah & Narasi Video Panduan MEDISYN (Siap Produksi & TTS)**: [`panduan/NARASI_VIDEO_PANDUAN_MEDISYN.md`](panduan/NARASI_VIDEO_PANDUAN_MEDISYN.md) — storyboard 10 segmen (Bab 1–11), arahan visual/B-Roll, teks layar, naskah *voice-over* murni siap *teleprompter*/TTS, serta opsi pemecahan episode Operator & Admin.
 - **Konteks Proyek & Arsitektur Teknis**: [`.agents/rules/medisyn-project-context.md`](.agents/rules/medisyn-project-context.md)
 - **Riwayat Pengembangan & Handoff Multi-PC**: [`HANDOFF_CHAT_HISTORY.md`](HANDOFF_CHAT_HISTORY.md)
 
