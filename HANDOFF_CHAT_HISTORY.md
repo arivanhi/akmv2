@@ -47,9 +47,10 @@ Jika menggunakan paket ZIP `antigravity_export_medisyn_f102eaa7.zip`, ekstrak fo
 3. **Dataset Ground-Truth & Machine Learning**:
    - Tabel `raw_sensor_data` menyimpan `raw_values` (18 kanal), `raw_frames` (`N×18` sampel waktu + gelombang PPG), `context_features`, `ground_truth_value`, serta pasangan `tensi_omron_ble` vs `MAX30102`.
    - Fitur input *Ground-Truth*, **Auto-Kalibrasi Tensi & BPM dari Omron**, ekspor CSV/JSON, dan tombol pelatihan ulang model ML aktif di halaman `Mengukur`, `Pengaturan`, & `Evaluasi AI`.
-4. **Branding MEDISYN, Proteksi UI, & Buku Panduan PDF**:
-   - Identitas **MEDISYN** (*Medical System Integration*), tanpa logo Dinkes, mode *minimize* sidebar memakai ikon `M`, penguncian menu sidebar otomatis selama sesi ukur aktif (`.sidebar.session-locked`), tombol pengukuran selesai berwarna *grey*, dan master PNG `300 DPI` di `logo/` (`logo_m.png`, `logo_medisyn_penuh.png`, `logo_udinus.png`).
-   - **Buku Panduan Penggunaan (PDF Bergambar)**: Tersimpan di `panduan/Panduan_Penggunaan_MEDISYN.pdf` (12 halaman A4 Edisi Visual lengkap dengan *screenshot* seluruh menu, kegunaan, dan cara penggunaan tanpa keterangan durasi baca).
+4. **Branding MEDISYN (FTC UDINUS), Perangkat Fisik Koper, & Buku Panduan PDF**:
+   - Identitas **MEDISYN** (*Medical System Integration* — **Fakultas Teknologi Cerdas / FTC UDINUS**), tanpa logo Dinkes, mode *minimize* sidebar memakai ikon `M`, penguncian menu sidebar otomatis selama sesi ukur aktif (`.sidebar.session-locked`), tombol pengukuran selesai berwarna *grey*, dan master PNG `300 DPI` di `logo/` (`logo_m.png`, `logo_medisyn_penuh.png`, `logo_udinus.png`).
+   - **Perangkat Fisik Koper**: Koper *hardcase* dengan layar sentuh 7", laci sensor depan, saklar tekan **Tombol Power Logam LED**, **3 Konektor Ulir Logam (*Aviation Plug*)**, serta **3 Klip Sensor Jari** (`SENSOR 1`: Gula/Asam Urat/Kolesterol `AS7265x`, `SENSOR 2`: BPM/SpO2/Tensi `MAX30102`, `SENSOR 3`: Suhu `MLX90614`).
+   - **Buku Panduan Penggunaan (PDF Lengkap)**: Tersimpan di `panduan/Panduan_Penggunaan_MEDISYN.pdf` (14 halaman A4 Edisi Lengkap v2.8 berisi foto fisik koper & sensor, pemasangan konektor, prosedur daya ON/OFF 2 tahap, serta *screenshot* seluruh menu beserta kegunaan dan cara penggunaan tanpa keterangan durasi baca).
 
 ---
 
@@ -789,5 +790,25 @@ perbaiki buku panduannya ya, seperti tidak perlu ada keterangan waktu bacanya. l
      - **Bab 6–10 (Hal. 8–12)**: **Menu `Data Pengukuran`** (daftar pasien, filter, ekspor CSV, kirim API Dinkes, & halaman *Detail Riwayat + Grafik Tren*), **Menu `Tambah User`**, **Menu `Pengaturan`** (cek bus sensor I2C + pairing BLE `RPP02N` & Omron `-P-`, panel *Kalibrasi Offset* + *Auto-Kalibrasi Omron*, serta koneksi *WiFi & IP Address*), **Menu `Evaluasi AI`** (metrik akurasi `MAE/R²/RMSE`, pembanding Omron vs PPG, input *Ground-Truth*, & retraining ML), serta **Menu `Shutdown` & `Logout`** beserta tabel *Troubleshooting*.
 3. **Pembaruan Dokumentasi `.md` & Sinkronisasi GitHub + Raspberry Pi (`192.168.100.166`)**:
    - Memperbarui `README.md`, `.agents/rules/medisyn-project-context.md`, dan `HANDOFF_CHAT_HISTORY.md` (beserta `EXPORT_CHAT_MEDISYN_AKMV2.md`), melakukan *commit & push* ke GitHub (`origin/main`), dan menyinkronkan `/home/admin/akmv2` pada Raspberry Pi.
+
+---
+
+### Turn 29 (2026-12-02 08:15:00 +07:00)
+**USER:**
+
+kelupaan, tambahkan ini juga ya. untuk gambar-gambar alat dan panduan pemasangannya dan menyalakan serta mematikan
+*(Disertai 5 foto perangkat fisik koper MEDISYN: tampilan koper tertutup berlogo MEDISYN, bagian dalam koper terbuka 7" + laci sensor + tombol power, 3 soket konektor logam berulir/aviation plug di sisi koper, tombol power logam menyala merah/oranye, serta 3 klip penjepit jari `SENSOR 1`, `SENSOR 2`, dan `SENSOR 3` saat unit aktif)*
+oh sama ganti tulisan fakultas teknik dan ft menjadi fakultas teknologi cerdas dan ftc
+
+**ANTIGRAVITY:**
+
+1. **Perubahan Identitas Fakultas Menjadi Fakultas Teknologi Cerdas (`FTC UDINUS`)**:
+   - Mengganti footer sidebar aplikasi web pada `templates/base.html` dari `Created by FT UDINUS` menjadi **`Created by FTC UDINUS`**, memperbarui seluruh *screenshot* antarmuka aplikasi, serta mengganti seluruh penyebutan pada sampul, footer buku panduan, dan berkas `.md` menjadi **Fakultas Teknologi Cerdas (FTC) — Universitas Dian Nuswantoro (UDINUS)**.
+2. **Penambahan Bab Perangkat Keras Fisik, Pemasangan Sensor, & Kontrol Daya pada `panduan/Panduan_Penggunaan_MEDISYN.pdf` (14 Halaman A4 — Edisi Lengkap v2.8)**:
+   - **Bab 2 Bagian 1 (Hal. 3)**: Menampilkan foto koper *hardcase* tertutup & terbuka (layar sentuh 7", laci kompartemen sensor, tombol power) serta foto pemakaian **3 Klip Penjepit Jari Sensor** beserta penjelasan label fisiknya (**Klip `SENSOR 1`**: Gula Darah, Asam Urat, Kolesterol `AS7265x`; **Klip `SENSOR 2`**: Detak Jantung, Saturasi Oksigen, Tekanan Darah `MAX30102`; **Klip `SENSOR 3`**: Suhu Tubuh `MLX90614`).
+   - **Bab 2 Bagian 2 (Hal. 4)**: Menampilkan foto **3 Soket Konektor Logam Berulir (*Aviation Plug*)** beserta langkah menyelaraskan lekukan (*notch*) dan mengunci cincin ulir, serta foto **Tombol Power Logam Berindikator LED** lengkap dengan prosedur **Menyalakan Alat** dan **Mematikan Alat Secara Aman 2 Tahap** (Tahap 1: menu *Shutdown → Matikan Alat* hingga layar gelap, Tahap 2: menekan *Tombol Power Logam* hingga lampu LED merah/oranye padam).
+   - Menyelaraskan penyebutan **Klip `SENSOR 1` / `SENSOR 2` / `SENSOR 3`** pada tabel spesifikasi Bab 1, prosedur ukur Bab 5, cek hardware Bab 8, dan tabel *Troubleshooting* Bab 11 tanpa ada keterangan waktu baca.
+3. **Pembaruan Dokumentasi `.md` & Sinkronisasi GitHub + Raspberry Pi (`192.168.100.166`)**:
+   - Memperbarui `README.md`, `.agents/rules/medisyn-project-context.md`, dan `HANDOFF_CHAT_HISTORY.md` (beserta `EXPORT_CHAT_MEDISYN_AKMV2.md`), melakukan *commit & push* ke GitHub (`origin/main`), serta menyinkronkan `/home/admin/akmv2` pada unit Raspberry Pi.
 
 ---

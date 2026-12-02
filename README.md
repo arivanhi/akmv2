@@ -1,9 +1,9 @@
-# MEDISYN — Medical System Integration (AKMv2)
+# MEDISYN — Medical System Integration (FTC UDINUS)
 
-Platform pemeriksaan kesehatan portabel terpadu yang menggabungkan antarmuka layar sentuh modern **AKM** (`Flask-SocketIO` + `PostgreSQL 15` + `Mosquitto MQTT` + `Adminer` + `API Puskesmas/Dinkes`) dengan engine akuisisi sensor optik I2C **Kopersakti-UDINUS** (`MLX90614`, `MAX30102`, `AS7265x 18-Channel`) serta ekosistem perangkat nirkabel **Bluetooth Low Energy (BLE)** di atas **Docker**.
+Platform koper pemeriksaan kesehatan portabel terpadu dari **Fakultas Teknologi Cerdas (FTC) — Universitas Dian Nuswantoro (UDINUS)** yang menggabungkan antarmuka layar sentuh modern **AKM** (`Flask-SocketIO` + `PostgreSQL 15` + `Mosquitto MQTT` + `Adminer` + `API Puskesmas/Dinkes`) dengan **3 Klip Sensor Jari jalur I2C** (`SENSOR 1: AS7265x 18-Channel`, `SENSOR 2: MAX30102`, `SENSOR 3: MLX90614`) serta ekosistem perangkat nirkabel **Bluetooth Low Energy (BLE)** di atas **Docker**.
 
 ## Buku Panduan Penggunaan
-- **PDF Panduan Visual Bergambar (12 Halaman A4 — Screenshot Tiap Menu, Kegunaan & Cara Pakai)**: [`panduan/Panduan_Penggunaan_MEDISYN.pdf`](panduan/Panduan_Penggunaan_MEDISYN.pdf)
+- **PDF Panduan Lengkap Perangkat Fisik & Menu Aplikasi (14 Halaman A4)**: [`panduan/Panduan_Penggunaan_MEDISYN.pdf`](panduan/Panduan_Penggunaan_MEDISYN.pdf) — mencakup foto bagian koper, 3 klip sensor jari (`SENSOR 1/2/3`), pemasangan konektor ulir, cara menyalakan & mematikan daya 2 tahap, serta *screenshot* seluruh menu beserta kegunaan dan cara menggunakannya.
 - **Konteks Proyek & Arsitektur Teknis**: [`.agents/rules/medisyn-project-context.md`](.agents/rules/medisyn-project-context.md)
 - **Riwayat Pengembangan & Handoff Multi-PC**: [`HANDOFF_CHAT_HISTORY.md`](HANDOFF_CHAT_HISTORY.md)
 
