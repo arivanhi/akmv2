@@ -835,3 +835,25 @@ oke selanjutnya tambahakn fitur pengukuran tinggi badan dan berat badan. untuk b
    - Memperbarui *screenshot* dan isi panduan PDF (tetap 14 halaman A4 tanpa keterangan waktu baca), memperbarui `README.md`, `.agents/rules/medisyn-project-context.md`, dan `HANDOFF_CHAT_HISTORY.md` (+ `EXPORT_CHAT_MEDISYN_AKMV2.md`), melakukan *commit & push* ke GitHub (`origin/main`), serta menyinkronkan dan memverifikasi langsung pada Raspberry Pi `192.168.100.166`.
 
 ---
+
+### Turn 31 (2026-12-02 10:28:00 +07:00)
+**USER:**
+
+ok ada sedikit revisi untuk yang pagination tabelnya di evaluasi AI, prev 1 2 3 ... next jika lebih dari 3 halaman. lalu saat print tambahkan logo udinus dan medisynnya, serta di data pengukuran, setelah memilih pasien, terdapat tabel, bentuk tabelnya tolong diperbaiki ya, biarkan scroll saja untuk melihat datanya, lalu tambahkan fitur print untuk mencetak data di range waktu tertentu atau hanya satu hari. lalu di setelah mengukur semua (terutama tinggi badan dan berat badan) muncul kalkulasi BMI ya berdasarkan gender, umur dan berat badan serta tinggi badannya. di webnya di tampilkan di detail pasien (menu mengukur) di bawah email. diberikan keterangan BMInya juga. lalu saat print juga muncul BMI beserta keterangnya (berlaku juga sat mengeprint melalui menu data pengukuran)
+
+**ANTIGRAVITY:**
+
+1. **Revisi Pagination `Prev 1 2 3 ... Next` di Evaluasi AI (`templates/evaluation.html`)**:
+   - Memperbarui fungsi `buildPageNumbers(curr, total)` sehingga ketika jumlah halaman lebih dari 3 halaman hanya menampilkan jendela 3 nomor halaman diikuti tombol `...` (`Prev 1 2 3 ... Next`).
+2. **Penambahan Logo UDINUS & Logo MEDISYN pada Seluruh Fitur Print (`app.py`, `evaluation.html`, `data_pengukuran.html`, `measure.html`)**:
+   - **Struk Termal ESC/POS 58mm (`get_escpos_header_logo_bytes()` di `app.py`)**: Merender komposit *bitmap* monokrom tajam (`GS v 0`, `368×74` dot) gabungan `logo_udinus.png` dan `logo_medisyn_penuh.png` di bagian paling atas struk baik saat mencetak dari menu **Mengukur**, **Data Pengukuran**, maupun **Test Print**.
+   - **Cetak Laporan Browser / PDF (`@media print`)**: Menambahkan kop cetak penuh berlogo **UDINUS + MEDISYN** pada halaman `Evaluasi AI`, `Data Pengukuran`, dan `Mengukur`.
+3. **Kalkulasi BMI (IMT) & Keterangan Berbasis Gender, Umur, Berat Badan, dan Tinggi Badan (`calculate_bmi_info` di `app.py` & `measure.html`)**:
+   - Menghitung BMI dengan klasifikasi yang membedakan **Jenis Kelamin (`Laki-laki` vs `Perempuan`)** dan **Kelompok Umur** (`< 18 Tahun` kurva IMT/U anak-remaja, `18–59 Tahun` dewasa Kemenkes RI, serta `>= 60 Tahun` lansia) lengkap dengan saran klinis dan **rentang berat badan ideal (`kg`)**.
+   - Menampilkan kotak **BMI (IMT) beserta Keterangannya** tepat di dalam **Detail Pasien (di bawah Email)** pada `templates/measure.html`, di modal konfirmasi & notifikasi simpan sesi, di banner & kolom tabel `Detail Riwayat` (`templates/data_pengukuran.html`), serta otomatis ikut tercetak pada seluruh hasil **Print**.
+4. **Perbaikan Tabel Scroll `Detail Riwayat` & Fitur Print 1 Hari / Range Waktu di `Data Pengukuran` (`templates/data_pengukuran.html` & `/api/print_patient_history`)**:
+   - Mendesain ulang `#historyTable` dengan *sticky header*, garis kolom/baris rapi, kolom **BMI & Keterangan**, dan *container* *scrollable* halus (`overflow-x: auto; overflow-y: auto`) tanpa membuat halaman melebar.
+   - Menambahkan filter **1 Hari** & **Range**, tombol **Print** per baris kunjungan, serta modal **Cetak Riwayat Pengukuran (`Satu Hari` / `Range Waktu` / `Semua Data`)** yang dapat mencetak langsung ke **Printer Struk Bluetooth BLE / USB** maupun **Laporan Tabel / PDF Browser** lengkap dengan **Logo UDINUS & MEDISYN** serta **BMI & Keterangan**.
+5. **Pembaruan Panduan PDF (`panduan/Panduan_Penggunaan_MEDISYN.pdf` — Edisi v3.1) & Sinkronisasi GitHub + Raspberry Pi (`192.168.100.166`)**.
+
+---

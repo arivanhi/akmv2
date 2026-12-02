@@ -617,7 +617,7 @@
             $('#existingPatientSection').hide();
             $('#measurementControl').hide();
 
-            currentSessionData = { patient_id: null, patient_gender: 'laki-laki', patient_age: 25, results: {}, raw_log_ids: {}, ground_truths: {} };
+            currentSessionData = { patient_id: null, patient_gender: 'laki-laki', patient_age: null, results: {}, raw_log_ids: {}, ground_truths: {} };
             sessionFinalized = false;
             unconfirmedTypes.clear();
             confirmedTypes.clear();
@@ -909,8 +909,8 @@
             const $ket = $("#detail_bmi_keterangan");
             const $wrap = $("#detail_bmi_wrap");
 
-            const ageSource = currentSessionData.patient_age || $("#detail_umur").text();
-            const genderSource = currentSessionData.patient_gender || $("#detail_jenis_kelamin").text();
+            const ageSource = $("#detail_umur").text().trim() || currentSessionData.patient_age;
+            const genderSource = $("#detail_jenis_kelamin").text().trim() || currentSessionData.patient_gender;
             const bmiInfo = calculateBmiInfoJs(bb, tb, ageSource, genderSource);
             currentSessionData.bmi_info = bmiInfo;
 

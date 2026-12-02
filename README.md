@@ -10,7 +10,7 @@ Platform koper pemeriksaan kesehatan portabel terpadu dari **Fakultas Teknologi 
 ## Fitur Utama
 1. **Antarmuka Layar Sentuh Kiosk Responsif (`1024x600`)**:
    - Login multi-role (`admin` & `operator`), *Touch Virtual Keyboard* otomatis (QWERTY & Numpad), *sidebar sticky* dengan footer **`Created by FTC UDINUS`** yang utuh pada layar `1024x600`, *minimize* sidebar dengan ikon **`M`**, serta penguncian menu navigasi otomatis selama sesi pengukuran berjalan (`.sidebar.session-locked`).
-   - Registrasi pasien dengan *autocomplete* Provinsi/Kecamatan/Kelurahan, alur konfirmasi kartu hasil (`Ulang` / `Selesai` dengan penanda tombol *grey*), riwayat & grafik tren `Chart.js`, ekspor CSV, pengiriman email, dan sinkronisasi API Puskesmas/Dinkes.
+   - Registrasi pasien dengan *autocomplete* Provinsi/Kecamatan/Kelurahan, kalkulasi **BMI (IMT) & keterangan otomatis berdasarkan jenis kelamin, umur, berat, dan tinggi badan** (tampil di *Detail Pasien* di bawah *Email*), alur konfirmasi kartu hasil (`Ulang` / `Selesai` dengan penanda tombol *grey*), tabel riwayat *scrollable* & fitur **Print 1 Hari / Range Waktu**, grafik tren `Chart.js`, ekspor CSV, pengiriman email, dan sinkronisasi API Puskesmas/Dinkes.
 2. **9 Parameter Pemeriksaan Terintegrasi**:
    - **Spektroskopi Optik 18-Kanal (`AS7265x`, I2C `0x49`, `@ ~3.4 Hz` + Filter IQR + L2 Norm)**: Gula Darah, Kolesterol Total, dan Asam Urat (mendukung ukur tunggal maupun **Paket Cepat Spektro 3-in-1**).
    - **Tekanan Darah (`SYS/DIA` & `Pulse`) — 2 Metode & Mode Pembanding**:
@@ -21,10 +21,10 @@ Platform koper pemeriksaan kesehatan portabel terpadu dari **Fakultas Teknologi 
    - **Antropometri BLE / Manual (+ Hitung IMT Otomatis & Cek Koneksi di Pengaturan)**:
      - **Tinggi Badan (`cm`)**: Terhubung nirkabel ke stadiometer ultrasonik **`bleScaleHeight`** (MAC default `DC:B4:D9:8C:4C:1E`, Service `4fafc201-1fb5-459e-8fcc-c5c9c331914b`, Char `beb5483e-36e1-4688-b7f5-ea07361b26a8`, `ESP32-C3 Super Mini + HC-SR04 + OLED 0.91" + 3 Push Button`, firmware di [`firmware/esp32c3_height_ble/`](firmware/esp32c3_height_ble/)) atau input manual.
      - **Berat Badan (`kg`)**: Terhubung nirkabel ke timbangan digital **`eufy T9120`** (*Eufy Smart Scale A1*, MAC default `BC:0F:B7:1B:6E:B0`, Service `0xFFF0` / Notify `0xFFF4` & frame BLE `0xCF`) atau input manual, lengkap dengan fitur **Simpan MAC** dan **Scan & Cek Koneksi** di menu **Pengaturan**.
-3. **Cetak Struk Nirkabel POS Printer 58 MP58 (`RPP02N` BLE & USB)**:
-   - Pencetakan struk termal ESC/POS langsung via Bluetooth Low Energy ke **`RPP02N`** (MAC default `DC:0D:51:61:2D:52`, tanpa PIN klasik) dengan *fallback* otomatis ke USB (`0x0416:0x5011`).
+3. **Cetak Struk Nirkabel POS Printer 58 MP58 (`RPP02N` BLE & USB) & Laporan Berlogo UDINUS + MEDISYN**:
+   - Pencetakan struk termal ESC/POS langsung via Bluetooth Low Energy ke **`RPP02N`** (MAC default `DC:0D:51:61:2D:52`, dengan fallback USB `0x0416:0x5011`) lengkap dengan **bitmap Logo UDINUS & Logo MEDISYN**, hasil pemeriksaan, serta **nilai & keterangan BMI**—baik dari menu **Mengukur** maupun cetak **1 hari / range waktu** dari menu **Data Pengukuran**.
 4. **Kalibrasi Offset, Ground-Truth, & Pipeline Machine Learning (Tabel Pagination 10 Data/Halaman)**:
-   - Penyimpanan matriks sampel mentah (`raw_sensor_data`), input nilai pembanding standar (*Ground-Truth*), **Auto-Kalibrasi Tensi & BPM dari Data Omron**, ekspor dataset CSV/JSON, pelatihan ulang model ML (`RandomForest + Ridge`), serta tabel data responsif bebas geser kanan dengan **pagination 10 data per halaman (`Prev 1 2 3 Next`)** di menu **Evaluasi AI**.
+   - Penyimpanan matriks sampel mentah (`raw_sensor_data`), input nilai pembanding standar (*Ground-Truth*), **Auto-Kalibrasi Tensi & BPM dari Data Omron**, ekspor dataset CSV/JSON, pelatihan ulang model ML (`RandomForest + Ridge`), serta tabel data responsif bebas geser kanan dengan **pagination 10 data per halaman (`Prev 1 2 3 ... Next`)** di menu **Evaluasi AI**.
 
 ## Akun Default & Akses Unit
 - **Administrator**: `admin` / `admin123`
