@@ -575,8 +575,226 @@ def send_escpos_via_ble(payload_bytes: bytes = None, requested_mac: str = None) 
         return False, f"Gagal terhubung ke Printer Bluetooth ({target_mac}): {e}", {}
 
 
+_CACHED_ESCPOS_LOGO_BYTES = None
+
+
+def parse_age_years(age_val, default_age: int = 25) -> int:
+    """Mengekstrak umur dalam satuan tahun bulat dari angka atau string seperti '46 Tahun 3 Bulan' / '46 Thn'."""
+    if age_val is None:
+        return default_age
+    if isinstance(age_val, (int, float)):
+        v = int(age_val)
+        return v if 0 <= v <= 130 else default_age
+    s = str(age_val).strip()
+    if not s or s == "-":
+        return default_age
+    import re
+    m_yr = re.search(r"(\d+)\s*(?:tahun|thn|th)\b", s, flags=re.IGNORECASE)
+    if m_yr:
+        return max(0, min(130, int(m_yr.group(1))))
+    if re.search(r"\b(?:bulan|bln|hari|minggu)\b", s, flags=re.IGNORECASE):
+        return 0
+    m_num = re.search(r"(\d+)", s)
+    if m_num:
+        return max(0, min(130, int(m_num.group(1))))
+    return default_age
+
+
+def calculate_bmi_info(weight_kg, height_cm, age_val=None, gender=None):
+    """
+    Menghitung BMI (IMT) beserta kategori & keterangan klinis berdasarkan
+    Jenis Kelamin (Laki-laki / Perempuan), Umur (Tahun), Berat Badan (kg), dan Tinggi Badan (cm).
+    """
+    try:
+        w = float(weight_kg or 0)
+        h = float(height_cm or 0)
+    except (TypeError, ValueError):
+        return None
+
+    if w < 2.0 or h < 40.0:
+        return None
+
+    h_m = h / 100.0
+    bmi = round(w / (h_m * h_m), 1)
+    age_years = parse_age_years(age_val, default_age=25)
+    g_raw = str(gender or "Laki-laki").strip().lower()
+    is_female = ("perempuan" in g_raw) or ("wanita" in g_raw) or g_raw in ("p", "f", "female")
+    gender_label = "Perempuan" if is_female else "Laki-laki"
+
+    if age_years < 18:
+        # Kurva acuan WHO IMT/U (5-17 th & balita) dibedakan Laki-laki vs Perempuan
+        ref_points = (
+            [(2, 13.9, 17.8, 19.1), (5, 13.5, 16.9, 18.5), (8, 13.7, 18.3, 20.6),
+             (10, 14.2, 19.9, 22.9), (12, 15.0, 21.7, 25.2), (14, 16.0, 23.3, 27.2),
+             (16, 16.8, 24.6, 28.8), (17, 17.2, 25.2, 29.4)]
+            if is_female else
+            [(2, 14.1, 18.0, 19.3), (5, 13.8, 16.9, 18.3), (8, 14.0, 18.0, 20.1),
+             (10, 14.5, 19.4, 22.2), (12, 15.2, 21.0, 24.2), (14, 16.2, 22.6, 26.0),
+             (16, 17.1, 24.1, 27.6), (17, 17.6, 24.9, 28.3)]
+        )
+        clamped_age = max(2, min(17, age_years))
+        thin_max, normal_max, over_max = ref_points[-1][1], ref_points[-1][2], ref_points[-1][3]
+        for idx in range(len(ref_points) - 1):
+            a0, t0, n0, o0 = ref_points[idx]
+            a1, t1, n1, o1 = ref_points[idx + 1]
+            if a0 <= clamped_age <= a1:
+                ratio = 0.0 if a1 == a0 else (clamped_age - a0) / float(a1 - a0)
+                thin_max = round(t0 + ratio * (t1 - t0), 1)
+                normal_max = round(n0 + ratio * (n1 - n0), 1)
+                over_max = round(o0 + ratio * (o1 - o0), 1)
+                break
+        thin_severe = round(thin_max - 1.2, 1)
+        group_label = f"Anak/Remaja {gender_label}, {age_years} Th"
+    elif age_years >= 60:
+        # Standar klinis geriatri/lansia dibedakan Laki-laki vs Perempuan
+        if is_female:
+            thin_severe, thin_max, normal_max, over_max = 17.5, 19.5, 26.4, 29.9
+        else:
+            thin_severe, thin_max, normal_max, over_max = 18.0, 20.0, 26.9, 29.9
+        group_label = f"Lansia {gender_label}, {age_years} Th"
+    else:
+        # Standar Dewasa Kemenkes RI / Asia-Pasifik dibedakan Laki-laki vs Perempuan
+        if is_female:
+            thin_severe, thin_max, normal_max, over_max = 17.0, 18.5, 23.9, 26.9
+        else:
+            thin_severe, thin_max, normal_max, over_max = 17.0, 18.5, 24.9, 26.9
+        group_label = f"Dewasa {gender_label}, {age_years} Th"
+
+    ideal_min = round(thin_max * h_m * h_m, 1)
+    ideal_max = round(normal_max * h_m * h_m, 1)
+
+    if bmi < thin_severe:
+        category = "Gizi Kurang Berat / Sangat Kurus" if age_years < 18 else "Sangat Kurus (Kekurangan BB Berat)"
+        short_cat = "Sangat Kurus"
+        level = "danger"
+        advice = "Perlu peningkatan asupan nutrisi bergizi"
+    elif bmi < thin_max:
+        category = "Gizi Kurang (Kurus)" if age_years < 18 else "Kurus (Berat Badan Kurang)"
+        short_cat = "Berat Kurang (Kurus)"
+        level = "warn"
+        advice = "Disarankan tambah asupan kalori & protein"
+    elif bmi <= normal_max:
+        category = "Gizi Baik (Normal / Ideal)" if age_years < 18 else "Normal (Berat Badan Ideal)"
+        short_cat = "Normal (Ideal)"
+        level = "normal"
+        advice = "Proporsional sesuai umur & jenis kelamin"
+    elif bmi <= over_max:
+        category = "Gizi Lebih (Overweight)" if age_years < 18 else "Gemuk / Overweight (BB Berlebih)"
+        short_cat = "Overweight (BB Lebih)"
+        level = "warn"
+        advice = "Jaga pola makan seimbang & aktivitas fisik"
+    else:
+        category = "Obesitas"
+        short_cat = "Obesitas"
+        level = "danger"
+        advice = "Disarankan kontrol berat badan & olahraga rutin"
+
+    keterangan = f"{category} ({group_label}) — {advice}. Rentang BB ideal: {ideal_min}–{ideal_max} kg."
+    receipt_status = f"{short_cat} ({gender_label}, {age_years} Th) | Ideal: {ideal_min}-{ideal_max} kg"
+
+    return {
+        "bmi": bmi,
+        "category": category,
+        "short_category": short_cat,
+        "level": level,
+        "gender_label": gender_label,
+        "age_years": age_years,
+        "group_label": group_label,
+        "ideal_min_kg": ideal_min,
+        "ideal_max_kg": ideal_max,
+        "keterangan": keterangan,
+        "receipt_status": receipt_status,
+    }
+
+
+def get_escpos_header_logo_bytes() -> bytes:
+    """
+    Merender komposit Logo UDINUS + Logo MEDISYN penuh menjadi bitmap monokrom ESC/POS (GS v 0)
+    selebar kertas termal 58mm (368 dot = 46 byte/baris) agar tercetak tajam di bagian atas struk.
+    """
+    global _CACHED_ESCPOS_LOGO_BYTES
+    if _CACHED_ESCPOS_LOGO_BYTES is not None:
+        return _CACHED_ESCPOS_LOGO_BYTES
+
+    try:
+        from PIL import Image
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        udinus_candidates = [
+            os.path.join(base_dir, "logo", "logo_udinus.png"),
+            os.path.join(base_dir, "static", "img", "logo_dinus.png"),
+        ]
+        medisyn_candidates = [
+            os.path.join(base_dir, "logo", "logo_medisyn_penuh.png"),
+            os.path.join(base_dir, "static", "img", "logo_medisyn.png"),
+        ]
+        udinus_path = next((p for p in udinus_candidates if os.path.exists(p)), None)
+        medisyn_path = next((p for p in medisyn_candidates if os.path.exists(p)), None)
+        if not udinus_path or not medisyn_path:
+            _CACHED_ESCPOS_LOGO_BYTES = b""
+            return b""
+
+        def _load_trimmed_rgba(path, target_h, max_w):
+            im = Image.open(path).convert("RGBA")
+            # Crop area transparan atau putih di pinggir
+            bg_white = Image.new("RGBA", im.size, (255, 255, 255, 255))
+            comp = Image.alpha_composite(bg_white, im).convert("L")
+            inv = comp.point(lambda p: 255 if p < 245 else 0)
+            bbox = inv.getbbox()
+            if bbox:
+                comp = comp.crop(bbox)
+            w0, h0 = comp.size
+            scale = min(target_h / float(max(1, h0)), max_w / float(max(1, w0)))
+            nw = max(1, int(round(w0 * scale)))
+            nh = max(1, int(round(h0 * scale)))
+            return comp.resize((nw, nh), Image.Resampling.LANCZOS)
+
+        logo_u = _load_trimmed_rgba(udinus_path, target_h=66, max_w=76)
+        logo_m = _load_trimmed_rgba(medisyn_path, target_h=58, max_w=268)
+
+        canvas_w = 368  # 46 bytes * 8 dots (pas di tengah kertas 58mm / 384 dots)
+        gap = 12
+        total_w = logo_u.width + gap + logo_m.width
+        canvas_h = max(logo_u.height, logo_m.height) + 8
+        canvas = Image.new("L", (canvas_w, canvas_h), 255)
+
+        start_x = max(0, (canvas_w - total_w) // 2)
+        u_y = (canvas_h - logo_u.height) // 2
+        m_y = (canvas_h - logo_m.height) // 2
+        canvas.paste(logo_u, (start_x, u_y))
+        canvas.paste(logo_m, (start_x + logo_u.width + gap, m_y))
+
+        width_bytes = canvas_w // 8
+        pix = canvas.load()
+        raster = bytearray()
+        for y in range(canvas_h):
+            for bx in range(width_bytes):
+                byte_val = 0
+                base_x = bx * 8
+                for bit in range(8):
+                    # Threshold < 200 menjaga warna navy, teal, maupun emas tetap tercetak hitam tajam
+                    if pix[base_x + bit, y] < 200:
+                        byte_val |= (1 << (7 - bit))
+                raster.append(byte_val)
+
+        xL = width_bytes & 0xFF
+        xH = (width_bytes >> 8) & 0xFF
+        yL = canvas_h & 0xFF
+        yH = (canvas_h >> 8) & 0xFF
+        cmd = b"\x1b\x61\x01" + bytes([0x1D, 0x76, 0x30, 0x00, xL, xH, yL, yH]) + bytes(raster) + b"\n"
+        _CACHED_ESCPOS_LOGO_BYTES = cmd
+        return cmd
+    except Exception as e:
+        print(f"[PRINTER LOGO WARN] {e}")
+        _CACHED_ESCPOS_LOGO_BYTES = b""
+        return b""
+
+
+def _ascii_clean(text: str) -> bytes:
+    return str(text or "").replace("²", "2").replace("°", " ").replace("–", "-").replace("—", "-").encode("ascii", errors="replace")
+
+
 def build_receipt_escpos_bytes(data: dict) -> bytes:
-    """Membangun byte stream ESC/POS 58mm (32 karakter/baris) untuk struk pemeriksaan kesehatan MEDISYN."""
+    """Membangun byte stream ESC/POS 58mm (32 karakter/baris) lengkap dengan Logo UDINUS + MEDISYN dan BMI."""
     ESC_INIT         = b"\x1b\x40"
     ESC_ALIGN_LEFT   = b"\x1b\x61\x00"
     ESC_ALIGN_CENTER = b"\x1b\x61\x01"
@@ -585,33 +803,65 @@ def build_receipt_escpos_bytes(data: dict) -> bytes:
 
     buf = bytearray()
     buf += ESC_INIT
+    buf += get_escpos_header_logo_bytes()
     buf += ESC_ALIGN_CENTER
     buf += ESC_BOLD_ON
     buf += b"Hasil Pemeriksaan Kesehatan\n"
-    buf += b"MEDISYN - Medical System\n"
+    buf += b"MEDISYN - FTC UDINUS\n"
     buf += ESC_BOLD_OFF
     buf += b"================================\n"
     buf += ESC_ALIGN_LEFT
     nama = str(data.get("nama") or "-")
     tanggal = str(data.get("tanggal") or datetime.now().strftime("%d-%m-%Y %H:%M"))
-    buf += f"Nama    : {nama}\n".encode("ascii", errors="replace")
-    buf += f"Tanggal : {tanggal}\n".encode("ascii", errors="replace")
+    gender = str(data.get("jenis_kelamin") or "").strip()
+    umur = str(data.get("umur") or "").strip()
+    buf += _ascii_clean(f"Nama    : {nama}\n")
+    if gender or umur:
+        info_p = " / ".join([x for x in (gender, umur) if x and x != "-"])
+        if info_p:
+            buf += _ascii_clean(f"Pasien  : {info_p}\n")
+    buf += _ascii_clean(f"Tanggal : {tanggal}\n")
     buf += b"--------------------------------\n"
 
-    for res in data.get("hasil", []):
+    hasil_list = list(data.get("hasil") or [])
+    has_explicit_bmi = any("bmi" in str(item.get("tipe", "")).lower() or "imt" in str(item.get("tipe", "")).lower() for item in hasil_list)
+
+    for res in hasil_list:
         tipe = str(res.get("tipe") or "")
         nilai = str(res.get("nilai") or "")
         status = str(res.get("status") or "")
         buf += ESC_BOLD_ON
-        buf += f"{tipe}: {nilai}\n".encode("ascii", errors="replace")
+        buf += _ascii_clean(f"{tipe}: {nilai}\n")
         buf += ESC_BOLD_OFF
         if status and status != "-":
-            buf += f"Status : {status}\n".encode("ascii", errors="replace")
+            buf += _ascii_clean(f"Ket.   : {status}\n")
         buf += b"\n"
+
+    # Pastikan BMI & keterangannya selalu ikut tercetak jika tinggi & berat badan tersedia
+    if not has_explicit_bmi:
+        tb_val = data.get("tinggi_badan")
+        bb_val = data.get("berat_badan")
+        if tb_val is None or bb_val is None:
+            import re
+            for item in hasil_list:
+                t_low = str(item.get("tipe", "")).lower()
+                m_num = re.search(r"(\d+(?:\.\d+)?)", str(item.get("nilai", "")))
+                if m_num:
+                    if "tinggi" in t_low and tb_val is None:
+                        tb_val = float(m_num.group(1))
+                    elif "berat" in t_low and bb_val is None:
+                        bb_val = float(m_num.group(1))
+        bmi_info = calculate_bmi_info(bb_val, tb_val, age_val=umur, gender=gender)
+        if bmi_info:
+            buf += ESC_BOLD_ON
+            buf += _ascii_clean(f"BMI (IMT): {bmi_info['bmi']} kg/m2\n")
+            buf += ESC_BOLD_OFF
+            buf += _ascii_clean(f"Ket. BMI : {bmi_info['receipt_status']}\n\n")
 
     buf += ESC_ALIGN_CENTER
     buf += b"--------------------------------\n"
-    buf += b"Terima Kasih - Semoga Sehat\n\n\n"
+    buf += b"Terima Kasih - Semoga Sehat\n"
+    buf += b"Created by FTC UDINUS\n\n\n"
     return bytes(buf)
 
 
@@ -1457,10 +1707,12 @@ def get_patient_measurements(patient_id):
 
     tgl_lahir = p_row[4]
     umur_display = calculate_age_detail(tgl_lahir) if tgl_lahir else (f"{p_row[10]} Tahun" if p_row[10] else "-")
+    umur_years = calculate_age_years(tgl_lahir.strftime("%Y-%m-%d")) if tgl_lahir else parse_age_years(p_row[10], default_age=25)
+    jk_str = p_row[2] or "Laki-laki"
 
     biodata = {
-        "nama": p_row[0], "nik": p_row[1], "jenis_kelamin": p_row[2], "alamat": p_row[3],
-        "umur": umur_display, "no_hp": p_row[5], "email": p_row[6],
+        "nama": p_row[0], "nik": p_row[1], "jenis_kelamin": jk_str, "alamat": p_row[3],
+        "umur": umur_display, "umur_tahun": umur_years, "no_hp": p_row[5], "email": p_row[6],
         "provinsi": p_row[7], "kecamatan": p_row[8], "kelurahan": p_row[9],
         "tanggal_lahir": tgl_lahir.strftime("%d-%m-%Y") if tgl_lahir else "-"
     }
@@ -1468,7 +1720,7 @@ def get_patient_measurements(patient_id):
     start_date = request.args.get("start_date")
     end_date = request.args.get("end_date")
     q_history = """
-        SELECT measured_at, cholesterol_value, uric_acid_value, blood_sugar_value,
+        SELECT id, measured_at, cholesterol_value, uric_acid_value, blood_sugar_value,
                blood_pressure_sys, blood_pressure_dia, blood_pressure_pulse,
                spo2_value, temperature_value, height, weight
         FROM measurements
@@ -1482,6 +1734,18 @@ def get_patient_measurements(patient_id):
 
     cur.execute(q_history, tuple(params))
     rows = cur.fetchall()
+
+    # Ambil juga tinggi & berat terakhir sepanjang riwayat pasien sebagai cadangan jika pada hari tsb hanya diukur salah satu
+    cur.execute(
+        "SELECT height FROM measurements WHERE patient_id = %s AND height > 0 ORDER BY measured_at DESC LIMIT 1",
+        (patient_id,)
+    )
+    fallback_h_row = cur.fetchone()
+    cur.execute(
+        "SELECT weight FROM measurements WHERE patient_id = %s AND weight > 0 ORDER BY measured_at DESC LIMIT 1",
+        (patient_id,)
+    )
+    fallback_w_row = cur.fetchone()
     cur.close()
     conn.close()
 
@@ -1491,29 +1755,60 @@ def get_patient_measurements(patient_id):
         "blood_sugar": [], "spo2": [], "temperature": []
     }
 
+    latest_h_in_range = None
+    latest_w_in_range = None
+
     for r in rows:
-        dt = r[0]
+        mid = r[0]
+        dt = r[1]
+        h_val = float(r[10] or 0)
+        w_val = float(r[11] or 0)
+        if h_val > 0:
+            latest_h_in_range = h_val
+        if w_val > 0:
+            latest_w_in_range = w_val
+
+        row_bmi = calculate_bmi_info(w_val, h_val, age_val=umur_years, gender=jk_str) if (h_val > 0 and w_val > 0) else None
+
         history.append({
+            "id": mid,
+            "iso_date": dt.strftime("%Y-%m-%d"),
             "formatted_date": dt.strftime("%d-%m-%Y %H:%M"),
-            "cholesterol_value": r[1],
-            "uric_acid_value": r[2],
-            "blood_sugar_value": r[3],
-            "blood_pressure_sys": r[4],
-            "blood_pressure_dia": r[5],
-            "blood_pressure_pulse": r[6],
-            "spo2_value": r[7],
-            "temperature_value": r[8],
-            "height": r[9],
-            "weight": r[10]
+            "cholesterol_value": r[2],
+            "uric_acid_value": r[3],
+            "blood_sugar_value": r[4],
+            "blood_pressure_sys": r[5],
+            "blood_pressure_dia": r[6],
+            "blood_pressure_pulse": r[7],
+            "spo2_value": r[8],
+            "temperature_value": r[9],
+            "height": r[10],
+            "weight": r[11],
+            "bmi": row_bmi["bmi"] if row_bmi else None,
+            "bmi_category": row_bmi["short_category"] if row_bmi else None,
+            "bmi_keterangan": row_bmi["keterangan"] if row_bmi else None,
+            "bmi_level": row_bmi["level"] if row_bmi else None,
         })
         chart_data["labels"].append(dt.strftime("%d/%m %H:%M"))
-        chart_data["cholesterol"].append(r[1] if r[1] and r[1] > 0 else None)
-        chart_data["uric_acid"].append(r[2] if r[2] and r[2] > 0 else None)
-        chart_data["blood_sugar"].append(r[3] if r[3] and r[3] > 0 else None)
-        chart_data["spo2"].append(r[7] if r[7] and r[7] > 0 else None)
-        chart_data["temperature"].append(r[8] if r[8] and r[8] > 0 else None)
+        chart_data["cholesterol"].append(r[2] if r[2] and r[2] > 0 else None)
+        chart_data["uric_acid"].append(r[3] if r[3] and r[3] > 0 else None)
+        chart_data["blood_sugar"].append(r[4] if r[4] and r[4] > 0 else None)
+        chart_data["spo2"].append(r[8] if r[8] and r[8] > 0 else None)
+        chart_data["temperature"].append(r[9] if r[9] and r[9] > 0 else None)
 
-    return jsonify({"biodata": biodata, "history": history, "chart_data": chart_data})
+    eff_h = latest_h_in_range or (float(fallback_h_row[0]) if fallback_h_row and fallback_h_row[0] else 0)
+    eff_w = latest_w_in_range or (float(fallback_w_row[0]) if fallback_w_row and fallback_w_row[0] else 0)
+    summary_bmi = calculate_bmi_info(eff_w, eff_h, age_val=umur_years, gender=jk_str) if (eff_h > 0 and eff_w > 0) else None
+    if summary_bmi:
+        summary_bmi["height_cm"] = round(eff_h, 1)
+        summary_bmi["weight_kg"] = round(eff_w, 1)
+
+    return jsonify({
+        "biodata": biodata,
+        "history": history,
+        "chart_data": chart_data,
+        "summary_bmi": summary_bmi
+    })
 
 
 @app.route("/patient/edit/<int:patient_id>", methods=["POST"])
@@ -2022,6 +2317,218 @@ def check_i2c_status():
     return jsonify(res)
 
 
+def _classify_clinical_short(param: str, val, gender: str = "Laki-laki", dia_val=None) -> str:
+    try:
+        v = float(val or 0)
+    except (TypeError, ValueError):
+        return ""
+    if v <= 0:
+        return ""
+    is_female = "perempuan" in str(gender or "").lower()
+    if param == "kolesterol":
+        return "Tinggi" if v >= 240 else ("Waspada" if v >= 200 else "Normal")
+    if param == "asam_urat":
+        low, high = (2.4, 6.0) if is_female else (3.4, 7.0)
+        return "Rendah" if v < low else ("Tinggi" if v > high else "Normal")
+    if param == "gula":
+        return "Rendah" if v < 70 else ("Tinggi" if v > 140 else "Normal")
+    if param == "tensi":
+        d = float(dia_val or 0)
+        if v >= 140 or d >= 90:
+            return "Hipertensi"
+        if v >= 130 or d >= 85:
+            return "Normal Tinggi"
+        if v < 90 or (d > 0 and d < 60):
+            return "Hipotensi"
+        return "Normal"
+    if param == "spo2":
+        return "Hipoksia" if v < 90 else ("Waspada" if v < 95 else "Normal")
+    if param == "bpm":
+        return "Lambat" if v < 60 else ("Cepat" if v > 100 else "Normal")
+    if param == "suhu":
+        return "Dingin" if v < 35.5 else ("Demam" if v > 37.5 else "Normal")
+    return ""
+
+
+@app.route("/api/print_patient_history", methods=["POST"])
+def api_print_patient_history():
+    """
+    Mencetak struk riwayat pengukuran pasien dari menu Data Pengukuran
+    (bisa 1 baris kunjungan, 1 hari tertentu, atau range tanggal tertentu)
+    lengkap dengan Logo UDINUS + MEDISYN serta BMI & keterangannya.
+    """
+    if g.user is None:
+        return jsonify({"status": "error", "message": "Unauthorized"}), 401
+
+    req = request.get_json(silent=True) or {}
+    patient_id = req.get("patient_id")
+    measurement_id = req.get("measurement_id")
+    single_date = (req.get("single_date") or "").strip()
+    start_date = (req.get("start_date") or "").strip()
+    end_date = (req.get("end_date") or "").strip()
+
+    if not patient_id:
+        return jsonify({"status": "error", "message": "ID Pasien tidak valid."}), 400
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT nama_lengkap, nik, jenis_kelamin, tanggal_lahir, umur FROM patients WHERE id = %s",
+        (int(patient_id),)
+    )
+    p_row = cur.fetchone()
+    if not p_row:
+        cur.close()
+        conn.close()
+        return jsonify({"status": "error", "message": "Data pasien tidak ditemukan."}), 404
+
+    nama, nik, jk, tgl_lahir, umur_col = p_row
+    jk = jk or "Laki-laki"
+    umur_years = calculate_age_years(tgl_lahir.strftime("%Y-%m-%d")) if tgl_lahir else parse_age_years(umur_col, 25)
+    umur_str = f"{umur_years} Tahun"
+
+    q = """
+        SELECT id, measured_at, cholesterol_value, uric_acid_value, blood_sugar_value,
+               blood_pressure_sys, blood_pressure_dia, blood_pressure_pulse,
+               spo2_value, temperature_value, height, weight
+        FROM measurements
+        WHERE patient_id = %s
+    """
+    q_params = [int(patient_id)]
+    periode_label = "Semua Riwayat"
+
+    if measurement_id:
+        q += " AND id = %s"
+        q_params.append(int(measurement_id))
+        periode_label = "1 Sesi Kunjungan"
+    elif single_date:
+        q += " AND measured_at >= %s AND measured_at <= %s"
+        q_params.extend([f"{single_date} 00:00:00", f"{single_date} 23:59:59"])
+        periode_label = f"Tanggal {single_date}"
+    elif start_date and end_date:
+        s_clean = start_date[:10]
+        e_clean = end_date[:10]
+        q += " AND measured_at >= %s AND measured_at <= %s"
+        q_params.extend([f"{s_clean} 00:00:00", f"{e_clean} 23:59:59"])
+        periode_label = f"Tanggal {s_clean}" if s_clean == e_clean else f"{s_clean} s/d {e_clean}"
+
+    q += " ORDER BY measured_at ASC"
+    cur.execute(q, tuple(q_params))
+    rows = cur.fetchall()
+
+    # Fallback tinggi & berat terakhir pasien bila pada hari tsb hanya diukur salah satu
+    cur.execute("SELECT height FROM measurements WHERE patient_id = %s AND height > 0 ORDER BY measured_at DESC LIMIT 1", (int(patient_id),))
+    fb_h = cur.fetchone()
+    cur.execute("SELECT weight FROM measurements WHERE patient_id = %s AND weight > 0 ORDER BY measured_at DESC LIMIT 1", (int(patient_id),))
+    fb_w = cur.fetchone()
+    cur.close()
+    conn.close()
+
+    if not rows:
+        return jsonify({"status": "error", "message": f"Tidak ada data pengukuran pada periode ({periode_label})."}), 404
+
+    ESC_INIT         = b"\x1b\x40"
+    ESC_ALIGN_LEFT   = b"\x1b\x61\x00"
+    ESC_ALIGN_CENTER = b"\x1b\x61\x01"
+    ESC_BOLD_ON      = b"\x1b\x45\x01"
+    ESC_BOLD_OFF     = b"\x1b\x45\x00"
+
+    buf = bytearray()
+    buf += ESC_INIT
+    buf += get_escpos_header_logo_bytes()
+    buf += ESC_ALIGN_CENTER
+    buf += ESC_BOLD_ON
+    buf += b"Riwayat Pemeriksaan Kesehatan\n"
+    buf += b"MEDISYN - FTC UDINUS\n"
+    buf += ESC_BOLD_OFF
+    buf += b"================================\n"
+    buf += ESC_ALIGN_LEFT
+    buf += _ascii_clean(f"Nama    : {nama}\n")
+    buf += _ascii_clean(f"NIK     : {nik or '-'}\n")
+    buf += _ascii_clean(f"Pasien  : {jk} / {umur_str}\n")
+    buf += _ascii_clean(f"Periode : {periode_label}\n")
+    buf += b"================================\n"
+
+    last_h = 0.0
+    last_w = 0.0
+
+    for idx, r in enumerate(rows, start=1):
+        dt_str = r[1].strftime("%d-%m-%Y %H:%M")
+        kol, urat, gula = float(r[2] or 0), float(r[3] or 0), float(r[4] or 0)
+        sys_v, dia_v, bpm_v = int(r[5] or 0), int(r[6] or 0), int(r[7] or 0)
+        spo2_v, suhu_v = float(r[8] or 0), float(r[9] or 0)
+        h_v, w_v = float(r[10] or 0), float(r[11] or 0)
+        if h_v > 0:
+            last_h = h_v
+        if w_v > 0:
+            last_w = w_v
+
+        buf += ESC_BOLD_ON
+        buf += _ascii_clean(f"[{idx}] {dt_str}\n")
+        buf += ESC_BOLD_OFF
+        if gula > 0:
+            buf += _ascii_clean(f"  Gula Darah : {gula:.1f} mg/dL ({_classify_clinical_short('gula', gula, jk)})\n")
+        if kol > 0:
+            buf += _ascii_clean(f"  Kolesterol : {kol:.1f} mg/dL ({_classify_clinical_short('kolesterol', kol, jk)})\n")
+        if urat > 0:
+            buf += _ascii_clean(f"  Asam Urat  : {urat:.1f} mg/dL ({_classify_clinical_short('asam_urat', urat, jk)})\n")
+        if sys_v > 0:
+            buf += _ascii_clean(f"  Tensi      : {sys_v}/{dia_v} mmHg ({_classify_clinical_short('tensi', sys_v, jk, dia_v)})\n")
+        if spo2_v > 0:
+            buf += _ascii_clean(f"  SpO2       : {spo2_v:.0f} % ({_classify_clinical_short('spo2', spo2_v, jk)})\n")
+        if bpm_v > 0:
+            buf += _ascii_clean(f"  Nadi (BPM) : {bpm_v} bpm ({_classify_clinical_short('bpm', bpm_v, jk)})\n")
+        if suhu_v > 0:
+            buf += _ascii_clean(f"  Suhu Tubuh : {suhu_v:.1f} C ({_classify_clinical_short('suhu', suhu_v, jk)})\n")
+        if h_v > 0:
+            buf += _ascii_clean(f"  Tinggi Bdn : {h_v:.1f} cm\n")
+        if w_v > 0:
+            buf += _ascii_clean(f"  Berat Bdn  : {w_v:.1f} kg\n")
+        if h_v > 0 and w_v > 0:
+            rbmi = calculate_bmi_info(w_v, h_v, age_val=umur_years, gender=jk)
+            if rbmi:
+                buf += _ascii_clean(f"  BMI (IMT)  : {rbmi['bmi']} kg/m2\n")
+                buf += _ascii_clean(f"  Ket. BMI   : {rbmi['receipt_status']}\n")
+        buf += b"--------------------------------\n"
+
+    # Ringkasan BMI Akhir (termasuk jika tinggi & berat diukur pada baris terpisah di hari tsb)
+    eff_h = last_h or (float(fb_h[0]) if fb_h and fb_h[0] else 0.0)
+    eff_w = last_w or (float(fb_w[0]) if fb_w and fb_w[0] else 0.0)
+    final_bmi = calculate_bmi_info(eff_w, eff_h, age_val=umur_years, gender=jk) if (eff_h > 0 and eff_w > 0) else None
+    if final_bmi:
+        buf += ESC_BOLD_ON
+        buf += _ascii_clean(f"RINGKASAN BMI (TB {eff_h:.1f}/BB {eff_w:.1f})\n")
+        buf += _ascii_clean(f"BMI: {final_bmi['bmi']} kg/m2\n")
+        buf += ESC_BOLD_OFF
+        buf += _ascii_clean(f"Ket: {final_bmi['receipt_status']}\n")
+        buf += b"--------------------------------\n"
+
+    buf += ESC_ALIGN_CENTER
+    buf += b"Terima Kasih - Semoga Sehat\n"
+    buf += b"Created by FTC UDINUS\n\n\n"
+    payload_bytes = bytes(buf)
+
+    ok_ble, msg_ble, info_ble = send_escpos_via_ble(payload_bytes)
+    if ok_ble:
+        return jsonify({
+            "status": "success",
+            "message": f"Struk riwayat ({len(rows)} data) berhasil dicetak ke {info_ble.get('name', 'RPP02N')} ({info_ble.get('mac', '')})!"
+        })
+
+    global printer_instance
+    if printer_instance is None:
+        init_printer_connection()
+    if printer_instance is not None:
+        try:
+            printer_instance._raw(payload_bytes)
+            return jsonify({"status": "success", "message": f"Struk riwayat ({len(rows)} data) berhasil dicetak via USB!"})
+        except Exception as e:
+            printer_instance = None
+            return jsonify({"status": "error", "message": f"Gagal mencetak (BLE & USB): {e}"}), 500
+
+    return jsonify({"status": "error", "message": msg_ble}), 500
+
+
 @app.route("/api/print_receipt", methods=["POST"])
 def print_receipt():
     if g.user is None:
@@ -2076,12 +2583,14 @@ def debug_test_print():
     p_cfg = get_printer_config()
     now_str = datetime.now().strftime("%d-%m-%Y %H:%M")
     test_bytes = (
-        b"\x1b\x40\x1b\x61\x01"
-        b"\n================================\n"
+        b"\x1b\x40"
+        + get_escpos_header_logo_bytes()
+        + b"\x1b\x61\x01"
+        b"================================\n"
         b"\x1b\x45\x01TES KONEKSI PRINTER MEDISYN\n"
         b"POS 58 MP58 (RPP02N) BERHASIL\x1b\x45\x00\n"
         b"================================\n"
-        + f"MAC  : {p_cfg['mac']}\nWaktu: {now_str}\n\n\n".encode("ascii", errors="replace")
+        + f"MAC  : {p_cfg['mac']}\nWaktu: {now_str}\nCreated by FTC UDINUS\n\n\n".encode("ascii", errors="replace")
     )
 
     ok_ble, msg_ble, info_ble = send_escpos_via_ble(test_bytes)

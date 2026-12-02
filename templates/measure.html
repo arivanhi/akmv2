@@ -2,6 +2,38 @@
 {% block title %}Pengukuran Pasien{% endblock %} 
 {% block content %}
 
+<style>
+    .print-only-header { display: none; }
+    @media print {
+        body * { visibility: hidden !important; }
+        #content, #content * { visibility: visible !important; }
+        .sidebar, .navbar, #sidebarCollapse, #activeSessionActionRow, #sessionLockInfoBar, #postMeasurementActions, .modal-overlay, .loading-overlay { display: none !important; }
+        #content { position: absolute; left: 0; top: 0; width: 100%; margin: 0 !important; padding: 0 !important; }
+        .content-area { margin: 0 !important; padding: 0 !important; box-shadow: none !important; background: transparent !important; }
+        .print-only-header {
+            display: flex !important;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            border-bottom: 2.5px solid #073763;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+    }
+</style>
+
+<div class="print-only-header">
+    <div style="display:flex; align-items:center; gap:14px;">
+        <img src="{{ url_for('static', filename='img/logo_dinus.png') }}" alt="Logo UDINUS" style="height:50px; width:auto;">
+        <img src="{{ url_for('static', filename='img/logo_medisyn.png') }}" alt="Logo MEDISYN" style="height:42px; width:auto;">
+    </div>
+    <div style="text-align:right; font-size:0.82rem; color:#1e293b; line-height:1.35;">
+        <strong style="color:#073763; font-size:0.92rem;">HASIL PEMERIKSAAN KESEHATAN — MEDISYN</strong><br>
+        <span>Fakultas Teknologi Cerdas (FTC) — UDINUS</span>
+    </div>
+</div>
+
 <div id="patientChoiceModal" class="modal-overlay">
     <div class="modal-content">
         <span class="modal-close-btn">&times;</span>
@@ -237,6 +269,14 @@
                     <p><strong>NIK:</strong> <span id="detail_nik"></span></p>
                     <p><strong>Umur:</strong> <span id="detail_umur"></span></p>
                     <p><strong>Email:</strong> <span id="detail_email">-</span></p>
+                    <div id="detail_bmi_wrap" style="margin-top: 8px; padding: 8px 11px; border-radius: 8px; background: #f8fafc; border: 1px solid #cbd5e1;">
+                        <p style="margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <strong>BMI (IMT):</strong>
+                            <span id="detail_bmi" style="font-weight: 700; color: #64748b;">Belum dihitung (ukur Tinggi &amp; Berat Badan)</span>
+                            <span id="detail_bmi_badge" style="display: none; padding: 2px 9px; border-radius: 12px; font-size: 0.78rem; font-weight: 700;"></span>
+                        </p>
+                        <p id="detail_bmi_keterangan" style="display: none; margin: 4px 0 0 0; font-size: 0.84rem; color: #334155; line-height: 1.4;"></p>
+                    </div>
                 </div>
                 <div>
                     <p><strong>Gender:</strong> <span id="detail_jenis_kelamin"></span></p>
@@ -328,6 +368,7 @@
             <h2 style="color: #f1f1f1; margin-bottom: 10px;">Berat Badan</h2>
             <p class="measure-status"></p>
             <p class="value">-</p>
+            <h3 class="classification-status" style="font-weight: bold; margin-top: 5px;"></h3>
         </div>
     </div>
 </div>
@@ -542,6 +583,7 @@
             currentSessionData.patient_id = patient.id;
             currentSessionData.patient_name = patient.nama;
             currentSessionData.patient_gender = patient.jenis_kelamin;
+            currentSessionData.patient_age = patient.umur;
             sessionFinalized = false;
             unconfirmedTypes.clear();
             confirmedTypes.clear();
@@ -557,6 +599,7 @@
             $("#detail_provinsi").text(patient.provinsi || '-');
             $("#detail_kecamatan").text(patient.kecamatan || '-');
             $("#detail_kelurahan").text(patient.kelurahan || '-');
+            updateBmiIndicator();
 
             $("#measurementControl").show();
             $('#activeSessionActionRow').show();
@@ -574,12 +617,13 @@
             $('#existingPatientSection').hide();
             $('#measurementControl').hide();
 
-            currentSessionData = { patient_id: null, patient_gender: 'laki-laki', results: {}, raw_log_ids: {}, ground_truths: {} };
+            currentSessionData = { patient_id: null, patient_gender: 'laki-laki', patient_age: 25, results: {}, raw_log_ids: {}, ground_truths: {} };
             sessionFinalized = false;
             unconfirmedTypes.clear();
             confirmedTypes.clear();
             syncMeasureModalButtons();
             $('#search_patient_name').val("");
+            updateBmiIndicator();
 
             $(".result-box .value").text("-");
             $(".result-box .numeric-indicator").text("");
@@ -753,20 +797,154 @@
             }
         }
 
-        function updateBmiIndicator() {
-            const tb = parseFloat(currentSessionData.results['tinggi_badan'] || 0);
-            const bb = parseFloat(currentSessionData.results['berat_badan'] || 0);
-            const bbBox = $(`.result-box[data-type="berat_badan"]`);
-            if (tb >= 50 && bb >= 2) {
-                const m = tb / 100.0;
-                const imt = bb / (m * m);
-                let kat = "Normal";
-                if (imt < 18.5) kat = "Berat Kurang";
-                else if (imt < 25.0) kat = "IMT Normal";
-                else if (imt < 30.0) kat = "Berat Berlebih";
-                else kat = "Obesitas";
-                bbBox.find(".classification-status").text(`${kat} (IMT ${imt.toFixed(1)})`);
+        function parseAgeYearsJs(ageVal, defaultAge = 25) {
+            if (ageVal === null || ageVal === undefined) return defaultAge;
+            if (typeof ageVal === "number" && !isNaN(ageVal)) return Math.max(0, Math.min(130, Math.floor(ageVal)));
+            const s = String(ageVal).trim();
+            if (!s || s === "-") return defaultAge;
+            const mYr = s.match(/(\d+)\s*(?:tahun|thn|th)\b/i);
+            if (mYr) return Math.max(0, Math.min(130, parseInt(mYr[1], 10)));
+            if (/\b(?:bulan|bln|hari|minggu)\b/i.test(s)) return 0;
+            const mNum = s.match(/(\d+)/);
+            if (mNum) return Math.max(0, Math.min(130, parseInt(mNum[1], 10)));
+            return defaultAge;
+        }
+
+        function calculateBmiInfoJs(weightKg, heightCm, ageVal, genderVal) {
+            const w = parseFloat(weightKg || 0);
+            const h = parseFloat(heightCm || 0);
+            if (!(w >= 2 && h >= 40)) return null;
+
+            const hM = h / 100.0;
+            const bmi = Math.round((w / (hM * hM)) * 10) / 10;
+            const ageYears = parseAgeYearsJs(ageVal, 25);
+            const gRaw = String(genderVal || "Laki-laki").trim().toLowerCase();
+            const isFemale = gRaw.includes("perempuan") || gRaw.includes("wanita") || gRaw === "p" || gRaw === "f";
+            const genderLabel = isFemale ? "Perempuan" : "Laki-laki";
+
+            let thinSevere, thinMax, normalMax, overMax, groupLabel;
+            if (ageYears < 18) {
+                const refPoints = isFemale
+                    ? [[2,13.9,17.8,19.1],[5,13.5,16.9,18.5],[8,13.7,18.3,20.6],[10,14.2,19.9,22.9],[12,15.0,21.7,25.2],[14,16.0,23.3,27.2],[16,16.8,24.6,28.8],[17,17.2,25.2,29.4]]
+                    : [[2,14.1,18.0,19.3],[5,13.8,16.9,18.3],[8,14.0,18.0,20.1],[10,14.5,19.4,22.2],[12,15.2,21.0,24.2],[14,16.2,22.6,26.0],[16,17.1,24.1,27.6],[17,17.6,24.9,28.3]];
+                const clamped = Math.max(2, Math.min(17, ageYears));
+                thinMax = refPoints[refPoints.length - 1][1];
+                normalMax = refPoints[refPoints.length - 1][2];
+                overMax = refPoints[refPoints.length - 1][3];
+                for (let i = 0; i < refPoints.length - 1; i++) {
+                    const [a0, t0, n0, o0] = refPoints[i];
+                    const [a1, t1, n1, o1] = refPoints[i + 1];
+                    if (clamped >= a0 && clamped <= a1) {
+                        const r = a1 === a0 ? 0 : (clamped - a0) / (a1 - a0);
+                        thinMax = Math.round((t0 + r * (t1 - t0)) * 10) / 10;
+                        normalMax = Math.round((n0 + r * (n1 - n0)) * 10) / 10;
+                        overMax = Math.round((o0 + r * (o1 - o0)) * 10) / 10;
+                        break;
+                    }
+                }
+                thinSevere = Math.round((thinMax - 1.2) * 10) / 10;
+                groupLabel = `Anak/Remaja ${genderLabel}, ${ageYears} Th`;
+            } else if (ageYears >= 60) {
+                if (isFemale) { thinSevere = 17.5; thinMax = 19.5; normalMax = 26.4; overMax = 29.9; }
+                else          { thinSevere = 18.0; thinMax = 20.0; normalMax = 26.9; overMax = 29.9; }
+                groupLabel = `Lansia ${genderLabel}, ${ageYears} Th`;
+            } else {
+                if (isFemale) { thinSevere = 17.0; thinMax = 18.5; normalMax = 23.9; overMax = 26.9; }
+                else          { thinSevere = 17.0; thinMax = 18.5; normalMax = 24.9; overMax = 26.9; }
+                groupLabel = `Dewasa ${genderLabel}, ${ageYears} Th`;
             }
+
+            const idealMin = Math.round(thinMax * hM * hM * 10) / 10;
+            const idealMax = Math.round(normalMax * hM * hM * 10) / 10;
+
+            let category, shortCategory, level, advice;
+            if (bmi < thinSevere) {
+                category = ageYears < 18 ? "Gizi Kurang Berat / Sangat Kurus" : "Sangat Kurus (Kekurangan BB Berat)";
+                shortCategory = "Sangat Kurus";
+                level = "danger";
+                advice = "Perlu peningkatan asupan nutrisi bergizi";
+            } else if (bmi < thinMax) {
+                category = ageYears < 18 ? "Gizi Kurang (Kurus)" : "Kurus (Berat Badan Kurang)";
+                shortCategory = "Berat Kurang (Kurus)";
+                level = "warn";
+                advice = "Disarankan tambah asupan kalori & protein";
+            } else if (bmi <= normalMax) {
+                category = ageYears < 18 ? "Gizi Baik (Normal / Ideal)" : "Normal (Berat Badan Ideal)";
+                shortCategory = "Normal (Ideal)";
+                level = "normal";
+                advice = "Proporsional sesuai umur & jenis kelamin";
+            } else if (bmi <= overMax) {
+                category = ageYears < 18 ? "Gizi Lebih (Overweight)" : "Gemuk / Overweight (BB Berlebih)";
+                shortCategory = "Overweight (BB Lebih)";
+                level = "warn";
+                advice = "Jaga pola makan seimbang & aktivitas fisik";
+            } else {
+                category = "Obesitas";
+                shortCategory = "Obesitas";
+                level = "danger";
+                advice = "Disarankan kontrol berat badan & olahraga rutin";
+            }
+
+            return {
+                bmi,
+                category,
+                shortCategory,
+                level,
+                genderLabel,
+                ageYears,
+                groupLabel,
+                idealMin,
+                idealMax,
+                keterangan: `${category} (${groupLabel}) — ${advice}. Rentang BB ideal: ${idealMin}–${idealMax} kg.`,
+                receiptStatus: `${shortCategory} (${genderLabel}, ${ageYears} Th) | Ideal: ${idealMin}-${idealMax} kg`
+            };
+        }
+
+        function updateBmiIndicator() {
+            const tb = parseFloat((currentSessionData.results && currentSessionData.results['tinggi_badan']) || 0);
+            const bb = parseFloat((currentSessionData.results && currentSessionData.results['berat_badan']) || 0);
+            const bbBox = $(`.result-box[data-type="berat_badan"]`);
+            const $val = $("#detail_bmi");
+            const $badge = $("#detail_bmi_badge");
+            const $ket = $("#detail_bmi_keterangan");
+            const $wrap = $("#detail_bmi_wrap");
+
+            const ageSource = currentSessionData.patient_age || $("#detail_umur").text();
+            const genderSource = currentSessionData.patient_gender || $("#detail_jenis_kelamin").text();
+            const bmiInfo = calculateBmiInfoJs(bb, tb, ageSource, genderSource);
+            currentSessionData.bmi_info = bmiInfo;
+
+            if (!bmiInfo) {
+                bbBox.find(".classification-status").text("");
+                $badge.hide().text("");
+                $ket.hide().text("");
+                $wrap.css({ background: "#f8fafc", borderColor: "#cbd5e1" });
+                if (tb >= 40 && !(bb >= 2)) {
+                    $val.css("color", "#0369a1").text(`Menunggu pengukuran Berat Badan (Tinggi: ${tb} cm)`);
+                } else if (bb >= 2 && !(tb >= 40)) {
+                    $val.css("color", "#0369a1").text(`Menunggu pengukuran Tinggi Badan (Berat: ${bb} kg)`);
+                } else {
+                    $val.css("color", "#64748b").text("Belum dihitung (ukur Tinggi & Berat Badan)");
+                }
+                return null;
+            }
+
+            bbBox.find(".classification-status").text(`${bmiInfo.shortCategory} (BMI ${bmiInfo.bmi})`);
+            $val.css("color", "#0f172a").html(`<strong>${bmiInfo.bmi} kg/m²</strong>`);
+
+            if (bmiInfo.level === "normal") {
+                $badge.css({ background: "#dcfce7", color: "#166534", border: "1px solid #86efac" }).text(bmiInfo.shortCategory).show();
+                $wrap.css({ background: "#f0fdf4", borderColor: "#86efac" });
+            } else if (bmiInfo.level === "warn") {
+                $badge.css({ background: "#fef3c7", color: "#92400e", border: "1px solid #fcd34d" }).text(bmiInfo.shortCategory).show();
+                $wrap.css({ background: "#fffbeb", borderColor: "#fcd34d" });
+            } else {
+                $badge.css({ background: "#fee2e2", color: "#991b1b", border: "1px solid #fca5a5" }).text(bmiInfo.shortCategory).show();
+                $wrap.css({ background: "#fef2f2", borderColor: "#fca5a5" });
+            }
+
+            $ket.html(`<strong>Keterangan BMI:</strong> ${bmiInfo.keterangan}`).show();
+            return bmiInfo;
         }
 
         function openAnthroModal(type, flag, label, isRepeat = false) {
@@ -880,6 +1058,19 @@
                     </div>
                 `);
             });
+
+            const bmiPreview = updateBmiIndicator();
+            if (bmiPreview && (typesToConfirm.includes("tinggi_badan") || typesToConfirm.includes("berat_badan"))) {
+                summaryBox.append(`
+                    <div class="confirm-summary-item" style="background:#eff6ff; border-radius:6px; padding:6px 8px; margin-top:4px; display:block; text-align:left;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-weight:700; color:#0b4f8a;">BMI (IMT) Otomatis</span>
+                            <strong style="color:#0f172a;">${bmiPreview.bmi} kg/m² (${bmiPreview.shortCategory})</strong>
+                        </div>
+                        <div style="font-size:0.78rem; color:#475569; margin-top:2px;">${bmiPreview.keterangan}</div>
+                    </div>
+                `);
+            }
 
             $("#confirmResultModal").css("display", "flex");
         }
@@ -1318,7 +1509,12 @@
                     $(`.result-box[data-type="${type}"] .measure-status`).html('<i class="fas fa-check-circle"></i> Tersimpan');
                 });
 
-                alert("✅ " + data.message);
+                const finalBmi = updateBmiIndicator();
+                let saveAlertMsg = "✅ " + data.message;
+                if (finalBmi) {
+                    saveAlertMsg += `\n\n📊 Hasil Kalkulasi BMI (IMT): ${finalBmi.bmi} kg/m²\nKeterangan: ${finalBmi.keterangan}`;
+                }
+                alert(saveAlertMsg);
                 $('#activeSessionActionRow').hide();
                 $('#btnStartSession').hide();
                 $('#btnChangePatient').hide();
@@ -1361,8 +1557,21 @@
             if (currentSessionData.results['berat_badan'])
                 hasilArray.push({tipe: "Berat Badan", nilai: currentSessionData.results['berat_badan'] + " kg", status: ""});
 
+            const bmiPrintInfo = updateBmiIndicator();
+            if (bmiPrintInfo) {
+                hasilArray.push({
+                    tipe: "BMI (IMT)",
+                    nilai: `${bmiPrintInfo.bmi} kg/m2`,
+                    status: bmiPrintInfo.receiptStatus
+                });
+            }
+
             const payload = {
                 nama: $("#detail_nama").text(),
+                jenis_kelamin: $("#detail_jenis_kelamin").text(),
+                umur: $("#detail_umur").text(),
+                tinggi_badan: currentSessionData.results['tinggi_badan'] || null,
+                berat_badan: currentSessionData.results['berat_badan'] || null,
                 tanggal: now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID'),
                 hasil: hasilArray
             };

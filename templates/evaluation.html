@@ -3,12 +3,26 @@
 
 {% block content %}
 <style>
+    .print-only-header {
+        display: none;
+    }
+
     @media print {
         body * { visibility: hidden !important; }
         #content, #content * { visibility: visible !important; }
         .sidebar, .navbar, .header-actions, .text-muted, #sidebarCollapse, .no-print { display: none !important; }
         #content { position: absolute; left: 0; top: 0; width: 100%; margin: 0 !important; padding: 0 !important; }
         .content-area { margin: 0 !important; padding: 0 !important; box-shadow: none !important; background: transparent !important; }
+        .print-only-header {
+            display: flex !important;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+            border-bottom: 2.5px solid #073763;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
         .eval-card { page-break-inside: avoid !important; border: 1px solid #ddd !important; box-shadow: none !important; margin-bottom: 25px !important; }
         .eval-header { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     }
@@ -220,6 +234,17 @@
         }
     }
 </style>
+
+<div class="print-only-header">
+    <div style="display:flex; align-items:center; gap:14px;">
+        <img src="{{ url_for('static', filename='img/logo_dinus.png') }}" alt="Logo UDINUS" style="height:52px; width:auto;">
+        <img src="{{ url_for('static', filename='img/logo_medisyn.png') }}" alt="Logo MEDISYN" style="height:44px; width:auto;">
+    </div>
+    <div style="text-align:right; font-size:0.82rem; color:#1e293b; line-height:1.35;">
+        <strong style="color:#073763; font-size:0.92rem;">LAPORAN EVALUASI AI — MEDISYN</strong><br>
+        <span>Fakultas Teknologi Cerdas (FTC) — UDINUS</span>
+    </div>
+</div>
 
 <div class="page-header">
     <h1 class="page-title"><i class="fas fa-microchip"></i> Evaluasi AI & Dataset Machine Learning</h1>
@@ -668,19 +693,24 @@
             let currentPage = 1;
 
             function buildPageNumbers(curr, total) {
-                if (total <= 7) {
+                if (total <= 3) {
                     const arr = [];
-                    for (let i = 1; i <= total; i++) arr.push(i);
+                    for (let i = 1; i <= total; i++) arr.push({ type: "page", page: i });
                     return arr;
                 }
-                const pages = [1];
-                const left = Math.max(2, curr - 1);
-                const right = Math.min(total - 1, curr + 1);
-                if (left > 2) pages.push("...");
-                for (let i = left; i <= right; i++) pages.push(i);
-                if (right < total - 1) pages.push("...");
-                pages.push(total);
-                return pages;
+                const start = Math.max(1, Math.min(curr - 1, total - 2));
+                const end = Math.min(total, start + 2);
+                const items = [];
+                if (start > 1) {
+                    items.push({ type: "ellipsis", target: 1, title: "Ke halaman awal (1)" });
+                }
+                for (let i = start; i <= end; i++) {
+                    items.push({ type: "page", page: i });
+                }
+                if (end < total) {
+                    items.push({ type: "ellipsis", target: Math.min(total, end + 1), title: `Lanjut ke halaman ${Math.min(total, end + 1)} (Total ${total} hal.)` });
+                }
+                return items;
             }
 
             function renderPage(page) {
@@ -690,16 +720,16 @@
 
                 $rows.hide().slice(startIdx, endIdx).show();
 
-                const infoHtml = `<span class="eval-page-info">Menampilkan <strong>${startIdx + 1}–${endIdx}</strong> dari <strong>${totalRows}</strong> data (Maks. ${pageSize} data/halaman)</span>`;
+                const infoHtml = `<span class="eval-page-info">Menampilkan <strong>${startIdx + 1}–${endIdx}</strong> dari <strong>${totalRows}</strong> data (Hal. ${currentPage}/${totalPages})</span>`;
                 let btnsHtml = '<div class="eval-page-controls">';
                 btnsHtml += `<button type="button" class="eval-page-btn btn-pg-prev" ${currentPage <= 1 ? 'disabled' : ''}>Prev</button>`;
 
-                const pageNums = buildPageNumbers(currentPage, totalPages);
-                pageNums.forEach(p => {
-                    if (p === "...") {
-                        btnsHtml += '<span class="eval-page-ellipsis">...</span>';
+                const pageItems = buildPageNumbers(currentPage, totalPages);
+                pageItems.forEach(item => {
+                    if (item.type === "ellipsis") {
+                        btnsHtml += `<button type="button" class="eval-page-btn btn-pg-num eval-page-dots" data-page="${item.target}" title="${item.title}">...</button>`;
                     } else {
-                        btnsHtml += `<button type="button" class="eval-page-btn btn-pg-num ${p === currentPage ? 'active' : ''}" data-page="${p}">${p}</button>`;
+                        btnsHtml += `<button type="button" class="eval-page-btn btn-pg-num ${item.page === currentPage ? 'active' : ''}" data-page="${item.page}">${item.page}</button>`;
                     }
                 });
 
