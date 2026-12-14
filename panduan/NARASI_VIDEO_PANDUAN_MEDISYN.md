@@ -84,7 +84,7 @@ Dokumen terdiri atas **3 bagian siap pakai**:
   - `Akun Operator: operator / operator123 | Akun Admin: admin / admin123`
   - `Ketuk ☰ untuk Minimize Sidebar (Ikon M)`
 - **Narasi (*Voice-Over*)**:
-  > Setelah alat menyala, layar akan menampilkan halaman Login. MEDISYN membedakan dua hak akses: akun Operator untuk pelayanan pemeriksaan harian, serta akun Administrator yang memiliki akses penuh hingga pengaturan hardware, WiFi, kalibrasi, Evaluasi AI, dan Shutdown.
+  > Setelah alat menyala, layar akan menampilkan halaman Login. MEDISYN membedakan dua hak akses: akun Operator yang khusus bertugas mengisi pendaftaran data pasien baru, serta akun Administrator yang memiliki akses penuh untuk melakukan pengukuran kesehatan, mengelola data riwayat, pengaturan hardware, WiFi, kalibrasi, Evaluasi AI, hingga Shutdown.
   >
   > Saat Anda menyentuh kolom Username, papan ketik sentuh QWERTY akan muncul otomatis di bagian bawah layar. Papan ketik ini juga pintar—ketika Anda menyentuh kolom angka seperti NIK, tampilannya langsung berubah menjadi Numpad Angka. Cukup masukkan akun petugas, gunakan tombol Lanjut untuk berpindah ke kolom Password, tekan Selesai, lalu ketuk tombol biru Masuk.
   >
@@ -195,7 +195,7 @@ Dokumen terdiri atas **3 bagian siap pakai**:
   - `Khusus Admin: Tambah Operator • Cek Bus I2C • Pairing 4 Perangkat BLE`
   - `Kalibrasi Offset (+/-) • Auto-Kalibrasi Omron • WiFi & Endpoint API`
 - **Narasi (*Voice-Over*)**:
-  > Berikutnya adalah menu khusus Administrator. Pertama, menu Tambah User untuk membuat akun tersendiri bagi setiap petugas atau kader lapangan dengan hak akses Operator, sehingga petugas dapat melayani pemeriksaan harian tanpa khawatir mengubah setelan sistem.
+  > Berikutnya adalah menu khusus Administrator. Pertama, menu Tambah User untuk membuat akun tersendiri bagi petugas meja pendaftaran dengan hak akses Operator yang fokus mengisi data pasien baru tanpa dapat menjalankan pengukuran atau mengubah setelan sistem.
   >
   > Kedua, menu Pengaturan. Pada panel deteksi perangkat keras, pastikan ketiga kartu sensor I2C berwarna hijau. Bila kabel sensor baru dipasang setelah koper menyala, cukup tekan Cek Ulang dan Re-Init Bus I2C. Di sebelahnya tersedia kontrol penuh untuk keempat perangkat Bluetooth: klik Scan dan Hubungkan serta Test Print untuk POS Printer MP58; tahan tombol Bluetooth pada Omron hingga tampil kode strip-P-strip lalu klik Scan dan Pair Omron; dan untuk timbangan eufy T9120 maupun alat ukur tinggi bleScaleHeight, cukup aktifkan perangkatnya lalu tekan Scan dan Cek Koneksi, atau simpan alamat MAC baru apabila unit diganti.
   >
@@ -260,7 +260,7 @@ Setelah ketiga konektor terpasang rapat, tekan Tombol Power Logam hingga terkunc
 Yang sangat wajib diperhatikan adalah prosedur mematikan alat, yang harus dilakukan dalam dua tahap. Tahap pertama, dari layar sentuh, buka menu Shutdown, ketuk tombol merah Matikan Alat, pilih OK, lalu tunggu sampai layar benar-benar gelap. Tahap kedua, setelah layar padam sempurna, barulah tekan kembali Tombol Power Logam hingga naik dan lampu indikatornya mati. Jangan pernah menekan langsung Tombol Power fisik saat layar masih menyala, karena dapat merusak database rekam medis PostgreSQL dan sistem memori perangkat.
 
 **[Segmen 3 — Login, Keyboard Sentuh & Menu Home]**
-Setelah alat menyala, layar akan menampilkan halaman Login. MEDISYN membedakan dua hak akses: akun Operator untuk pelayanan pemeriksaan harian, serta akun Administrator yang memiliki akses penuh hingga pengaturan hardware, WiFi, kalibrasi, Evaluasi AI, dan Shutdown. Saat Anda menyentuh kolom Username, papan ketik sentuh QWERTY akan muncul otomatis di bagian bawah layar. Papan ketik ini juga pintar—ketika Anda menyentuh kolom angka seperti NIK, tampilannya langsung berubah menjadi Numpad Angka. Cukup masukkan akun petugas, gunakan tombol Lanjut untuk berpindah ke kolom Password, tekan Selesai, lalu ketuk tombol biru Masuk.
+Setelah alat menyala, layar akan menampilkan halaman Login. MEDISYN membedakan dua hak akses: akun Operator yang khusus bertugas mengisi pendaftaran data pasien baru, serta akun Administrator yang memiliki akses penuh untuk melakukan pengukuran kesehatan, mengelola riwayat, pengaturan hardware, WiFi, kalibrasi, Evaluasi AI, dan Shutdown. Saat Anda menyentuh kolom Username, papan ketik sentuh QWERTY akan muncul otomatis di bagian bawah layar. Papan ketik ini juga pintar—ketika Anda menyentuh kolom angka seperti NIK, tampilannya langsung berubah menjadi Numpad Angka. Cukup masukkan akun petugas, gunakan tombol Lanjut untuk berpindah ke kolom Password, tekan Selesai, lalu ketuk tombol biru Masuk.
 
 Begitu berhasil login, Anda akan masuk ke menu Home atau Dashboard utama. Di sini tampil ringkasan Total Pasien Terdaftar, Total Sesi Pengukuran, dan Pengukuran Hari Ini, beserta tiga tombol pintas: Daftar Pasien Baru, Mulai Pengukuran, dan Lihat Data Pengukuran. Jika ingin area layar terasa lebih lega, ketuk ikon garis tiga di samping logo MEDISYN untuk melipat sidebar menjadi ikon huruf M saja. Ketuk kembali ikon huruf M tersebut kapan saja untuk membuka menu secara penuh.
 
@@ -291,7 +291,7 @@ Semua riwayat pemeriksaan dapat dikelola melalui menu Data Pengukuran. Di sini p
 Dengan mengetuk salah satu nama pasien, Anda akan masuk ke halaman Detail Riwayat. Seluruh kunjungan pasien tersaji dalam tabel rapi yang bisa digeser secara halus lengkap dengan kolom BMI dan keterangannya, disertai kurva grafik tren perkembangan kesehatan. Anda juga dapat memfilter kunjungan untuk satu hari tertentu atau rentang tanggal tertentu, lalu menekan tombol Print Data untuk mencetak ringkasan satu hari, rentang waktu, maupun per baris kunjungan—baik ke printer struk Bluetooth maupun sebagai laporan PDF browser yang sudah dilengkapi Logo UDINUS, Logo MEDISYN, serta keterangan BMI.
 
 **[Segmen 8 — Khusus Admin: Tambah User, 4 Perangkat BLE, Kalibrasi & WiFi]**
-Berikutnya adalah menu khusus Administrator. Pertama, menu Tambah User untuk membuat akun tersendiri bagi setiap petugas atau kader lapangan dengan hak akses Operator, sehingga petugas dapat melayani pemeriksaan harian tanpa khawatir mengubah setelan sistem.
+Berikutnya adalah menu khusus Administrator. Pertama, menu Tambah User untuk membuat akun tersendiri bagi petugas pendaftaran dengan hak akses Operator yang khusus mengisi data pasien baru tanpa dapat mengubah setelan sistem.
 
 Kedua, menu Pengaturan. Pada panel deteksi perangkat keras, pastikan ketiga kartu sensor I2C berwarna hijau. Bila kabel sensor baru dipasang setelah koper menyala, cukup tekan Cek Ulang dan Re-Init Bus I2C. Di sebelahnya tersedia kontrol penuh untuk keempat perangkat Bluetooth: klik Scan dan Hubungkan serta Test Print untuk POS Printer MP58; tahan tombol Bluetooth pada Omron hingga tampil kode strip-P-strip lalu klik Scan dan Pair Omron; dan untuk timbangan eufy T9120 maupun alat ukur tinggi bleScaleHeight, cukup aktifkan perangkatnya lalu tekan Scan dan Cek Koneksi, atau simpan alamat MAC baru apabila unit diganti.
 

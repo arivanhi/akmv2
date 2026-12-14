@@ -891,3 +891,27 @@ ada perbaikan sedikit ya, untuk yang alat ukur tinggi badan, awalnya langsung uk
 2. **Verifikasi Kompilasi `arduino-cli` (`esp32:esp32:esp32c3:CDCOnBoot=cdc`)**, pembaruan `firmware/esp32c3_height_ble/README.md`, serta *commit & push* ke GitHub (`origin/main`).
 
 ---
+
+### Turn 34 (2026-12-14 18:22:00 +07:00)
+**USER:**
+
+ada perbaikan sedikit ya, cek pembaruannya. untuk revisi terbarunya untuk akun operator hanya dapat mengisi saja ya, tidak dapat mengukur. lalu untuk saat cetak setelah sesi pengukuran tampilkan keterangan BMInya juga dicetakannya. lalu untuk idnya jangan angka saja ya, tambahkan MED-{id_pasien}, tampilkan di informasi pasien (baik di sesi pengukuran dan data pengukuran dan hasil cetak). untuk alatnya ada di ip 192.168.100.166
+
+**ANTIGRAVITY:**
+
+1. **Pengecekan & Sinkronisasi Pembaruan Terbaru (`8e8d918` & `7bc1c72`)**:
+   - Memeriksa *commit* terbaru di repositori (`NARASI_VIDEO_PANDUAN_MEDISYN.md` dan mode jarak ultrasonik langsung `2.5–400.0 cm` pada `esp32c3_height_ble.ino`), menyelaraskan rentang validasi tinggi badan di `ble_scale_service.py` (`2.5–400.0 cm`), dan menyinkronkan repositori pada Raspberry Pi `192.168.100.166`.
+2. **Pembatasan Hak Akses Akun `operator` (Khusus Mengisi Data Pasien / `Input Pasien`)**:
+   - Memperbarui `templates/base.html`, `templates/dashboard.html`, dan `templates/add_user.html` sehingga akun `operator` hanya memiliki menu **`Home`**, **`Input Pasien`**, dan **`Logout`** tanpa tombol/menu **`Mengukur`** maupun **`Data Pengukuran`**.
+   - Memasang proteksi *backend* pada `app.py` (`/measure`, `/data_pengukuran`, `/api/search_patients`, `/patient/edit`, `/patient/delete`, `/export/*`, `/upload_data`, serta event SocketIO `start_measurement` dan `save_session_data` melalui `_is_session_admin()`) sehingga percobaan akses langsung oleh `operator` otomatis dialihkan ke `/input_pasien` dengan pesan peringatan.
+3. **Pencetakan Keterangan BMI Lengkap Setelah Sesi Pengukuran (`app.py` & `templates/measure.html`)**:
+   - Memperbarui `build_receipt_escpos_bytes()` di `app.py` dan payload `#btnPrint` di `templates/measure.html` agar selalu mencetak blok **`BMI (IMT)`**, **`Kategori`**, serta **`Keterangan BMI:`** lengkap (terbungkus rapi 32 karakter/baris dengan `_wrap_escpos_text`, dilengkapi *fallback* database tinggi/berat terakhir pasien dan batas uji jarak dekat `h >= 10 cm`).
+4. **Standarisasi Kode ID Pasien `MED-{id_pasien}` di Seluruh Tampilan & Hasil Cetak**:
+   - Menambahkan `format_patient_code()` (`MED-{id_pasien}`) pada:
+     - **Pendaftaran Pasien** (`app.py` & `templates/register_patient.html`): notifikasi *flash* pendaftaran baru + tabel **Pasien Terdaftar Terbaru (`MED-{id_pasien}`)** agar `operator` langsung melihat kode pasien.
+     - **Sesi Pengukuran** (`templates/measure.html`): pencarian berdasarkan `MED-...`, *badge* pada *autocomplete*, dan baris **`ID Pasien: MED-{id_pasien}`** di bagian atas **Detail Pasien**.
+     - **Data Pengukuran** (`templates/data_pengukuran.html` & CSV): pencarian `MED-...`, *badge* `MED-{id_pasien}` di daftar pasien, kolom **`ID Pasien`** di **Biodata Pasien**, serta kolom pertama ekspor CSV.
+     - **Hasil Cetak** (`build_receipt_escpos_bytes`, `/api/print_patient_history`, dan laporan PDF `@media print`): mencetak baris **`ID Pasien: MED-{id_pasien}`** di bagian atas informasi pasien.
+5. **Pembaruan Buku Panduan PDF (`panduan/Panduan_Penggunaan_MEDISYN.pdf` — Edisi v3.2) & Dokumentasi `.md`**, *commit & push* ke GitHub (`origin/main`), serta *deploy* & verifikasi pada Raspberry Pi `192.168.100.166`.
+
+---
