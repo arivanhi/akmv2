@@ -1141,7 +1141,7 @@ async def handle_height_capture_task():
                     s = data.decode("utf-8", errors="ignore").strip()
                     val = round(float(s), 1)
                     print(f"[HEIGHT BLE NOTIFY] {dev_name} ({dev_mac}): '{s}' -> {val} cm")
-                    if 20.0 <= val <= 260.0:
+                    if 2.5 <= val <= 400.0:
                         captured["height_cm"] = val
                         captured["raw_str"] = s
                 except Exception as parse_e:
@@ -1164,7 +1164,7 @@ async def handle_height_capture_task():
                             raw_read = await client.read_gatt_char(HEIGHT_CHAR_UUID)
                             s_read = raw_read.decode("utf-8", errors="ignore").strip()
                             v_read = round(float(s_read), 1)
-                            if 30.0 <= v_read <= 260.0:
+                            if 2.5 <= v_read <= 400.0:
                                 print(f"[HEIGHT BLE READ] Nilai HOLD tersedia: {v_read} cm")
                                 captured["height_cm"] = v_read
                                 captured["raw_str"] = s_read

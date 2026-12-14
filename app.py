@@ -578,6 +578,44 @@ def send_escpos_via_ble(payload_bytes: bytes = None, requested_mac: str = None) 
 _CACHED_ESCPOS_LOGO_BYTES = None
 
 
+def format_patient_code(patient_id) -> str:
+    """Memformat ID numerik pasien menjadi kode standar MED-{id_pasien} (contoh: MED-12)."""
+    if patient_id is None:
+        return "-"
+    s = str(patient_id).strip()
+    if not s or s == "-":
+        return "-"
+    if s.upper().startswith("MED-"):
+        return s.upper()
+    return f"MED-{s}"
+
+
+def _wrap_escpos_text(text: str, width: int = 32, indent: str = "") -> str:
+    """Membungkus teks panjang agar rapi pada lebar kertas termal 58mm (32 karakter/baris)."""
+    import textwrap
+    cleaned = str(text or "").replace("²", "2").replace("°", " ").replace("–", "-").replace("—", "-").strip()
+    if not cleaned:
+        return ""
+    return textwrap.fill(cleaned, width=width, initial_indent=indent, subsequent_indent=indent)
+
+
+def _is_session_admin() -> bool:
+    """Memeriksa apakah user pada session HTTP/WebSocket aktif berstatus admin."""
+    uid = session.get("user_id")
+    if not uid:
+        return False
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT role FROM users WHERE id = %s", (uid,))
+        row = cur.fetchone()
+        cur.close()
+        conn.close()
+        return bool(row and row[0] == "admin")
+    except Exception:
+        return False
+
+
 def parse_age_years(age_val, default_age: int = 25) -> int:
     """Mengekstrak umur dalam satuan tahun bulat dari angka atau string seperti '46 Tahun 3 Bulan' / '46 Thn'."""
     if age_val is None:
@@ -611,7 +649,7 @@ def calculate_bmi_info(weight_kg, height_cm, age_val=None, gender=None):
     except (TypeError, ValueError):
         return None
 
-    if w < 2.0 or h < 40.0:
+    if w < 2.0 or h < 10.0:
         return None
 
     h_m = h / 100.0
@@ -794,12 +832,53 @@ def _ascii_clean(text: str) -> bytes:
 
 
 def build_receipt_escpos_bytes(data: dict) -> bytes:
-    """Membangun byte stream ESC/POS 58mm (32 karakter/baris) lengkap dengan Logo UDINUS + MEDISYN dan BMI."""
+    """Membangun byte stream ESC/POS 58mm (32 karakter/baris) lengkap dengan Logo UDINUS + MEDISYN, ID MED-{id}, dan Keterangan BMI."""
     ESC_INIT         = b"\x1b\x40"
     ESC_ALIGN_LEFT   = b"\x1b\x61\x00"
     ESC_ALIGN_CENTER = b"\x1b\x61\x01"
     ESC_BOLD_ON      = b"\x1b\x45\x01"
     ESC_BOLD_OFF     = b"\x1b\x45\x00"
+
+    raw_pid = data.get("patient_id")
+    id_pasien_str = str(data.get("id_pasien") or "").strip()
+    if (not id_pasien_str or id_pasien_str == "-") and raw_pid:
+        id_pasien_str = format_patient_code(raw_pid)
+    elif id_pasien_str and id_pasien_str != "-":
+        id_pasien_str = format_patient_code(id_pasien_str)
+
+    nama = str(data.get("nama") or "-")
+    nik = str(data.get("nik") or "").strip()
+    tanggal = str(data.get("tanggal") or datetime.now().strftime("%d-%m-%Y %H:%M"))
+    gender = str(data.get("jenis_kelamin") or "").strip()
+    umur = str(data.get("umur") or "").strip()
+
+    # Jika patient_id diketahui tetapi tinggi/berat/gender/umur sebagian belum terkirim, lengkapi dari database
+    db_fb_h, db_fb_w = None, None
+    if raw_pid:
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor()
+            cur.execute("SELECT nik, jenis_kelamin, tanggal_lahir, umur FROM patients WHERE id = %s", (int(raw_pid),))
+            prow = cur.fetchone()
+            if prow:
+                if not nik and prow[0]:
+                    nik = str(prow[0])
+                if not gender and prow[1]:
+                    gender = str(prow[1])
+                if (not umur or umur == "-"):
+                    umur = f"{calculate_age_years(prow[2].strftime('%Y-%m-%d'))} Tahun" if prow[2] else (f"{prow[3]} Tahun" if prow[3] else "")
+            cur.execute("SELECT height FROM measurements WHERE patient_id = %s AND height > 0 ORDER BY measured_at DESC LIMIT 1", (int(raw_pid),))
+            rh = cur.fetchone()
+            if rh and rh[0]:
+                db_fb_h = float(rh[0])
+            cur.execute("SELECT weight FROM measurements WHERE patient_id = %s AND weight > 0 ORDER BY measured_at DESC LIMIT 1", (int(raw_pid),))
+            rw = cur.fetchone()
+            if rw and rw[0]:
+                db_fb_w = float(rw[0])
+            cur.close()
+            conn.close()
+        except Exception as e:
+            print(f"[RECEIPT DB FALLBACK WARN] {e}")
 
     buf = bytearray()
     buf += ESC_INIT
@@ -811,52 +890,68 @@ def build_receipt_escpos_bytes(data: dict) -> bytes:
     buf += ESC_BOLD_OFF
     buf += b"================================\n"
     buf += ESC_ALIGN_LEFT
-    nama = str(data.get("nama") or "-")
-    tanggal = str(data.get("tanggal") or datetime.now().strftime("%d-%m-%Y %H:%M"))
-    gender = str(data.get("jenis_kelamin") or "").strip()
-    umur = str(data.get("umur") or "").strip()
-    buf += _ascii_clean(f"Nama    : {nama}\n")
+    if id_pasien_str and id_pasien_str != "-":
+        buf += ESC_BOLD_ON
+        buf += _ascii_clean(f"ID Pasien: {id_pasien_str}\n")
+        buf += ESC_BOLD_OFF
+    buf += _ascii_clean(f"Nama     : {nama}\n")
+    if nik and nik != "-":
+        buf += _ascii_clean(f"NIK      : {nik}\n")
     if gender or umur:
         info_p = " / ".join([x for x in (gender, umur) if x and x != "-"])
         if info_p:
-            buf += _ascii_clean(f"Pasien  : {info_p}\n")
-    buf += _ascii_clean(f"Tanggal : {tanggal}\n")
+            buf += _ascii_clean(f"Pasien   : {info_p}\n")
+    buf += _ascii_clean(f"Tanggal  : {tanggal}\n")
     buf += b"--------------------------------\n"
 
     hasil_list = list(data.get("hasil") or [])
-    has_explicit_bmi = any("bmi" in str(item.get("tipe", "")).lower() or "imt" in str(item.get("tipe", "")).lower() for item in hasil_list)
+    explicit_bmi_ket = str(data.get("bmi_keterangan") or "").strip()
 
     for res in hasil_list:
         tipe = str(res.get("tipe") or "")
+        t_low = tipe.lower()
+        # Blok BMI dicetak khusus di bawah agar Status & Keterangan BMI lengkap tidak terpotong
+        if "bmi" in t_low or "imt" in t_low:
+            if not explicit_bmi_ket and res.get("keterangan"):
+                explicit_bmi_ket = str(res.get("keterangan")).strip()
+            continue
         nilai = str(res.get("nilai") or "")
         status = str(res.get("status") or "")
         buf += ESC_BOLD_ON
         buf += _ascii_clean(f"{tipe}: {nilai}\n")
         buf += ESC_BOLD_OFF
         if status and status != "-":
-            buf += _ascii_clean(f"Ket.   : {status}\n")
+            buf += _ascii_clean(f"Status : {status}\n")
         buf += b"\n"
 
-    # Pastikan BMI & keterangannya selalu ikut tercetak jika tinggi & berat badan tersedia
-    if not has_explicit_bmi:
-        tb_val = data.get("tinggi_badan")
-        bb_val = data.get("berat_badan")
-        if tb_val is None or bb_val is None:
-            import re
-            for item in hasil_list:
-                t_low = str(item.get("tipe", "")).lower()
-                m_num = re.search(r"(\d+(?:\.\d+)?)", str(item.get("nilai", "")))
-                if m_num:
-                    if "tinggi" in t_low and tb_val is None:
-                        tb_val = float(m_num.group(1))
-                    elif "berat" in t_low and bb_val is None:
-                        bb_val = float(m_num.group(1))
-        bmi_info = calculate_bmi_info(bb_val, tb_val, age_val=umur, gender=gender)
-        if bmi_info:
-            buf += ESC_BOLD_ON
-            buf += _ascii_clean(f"BMI (IMT): {bmi_info['bmi']} kg/m2\n")
-            buf += ESC_BOLD_OFF
-            buf += _ascii_clean(f"Ket. BMI : {bmi_info['receipt_status']}\n\n")
+    # Hitung & cetak BMI beserta Keterangan lengkapnya setelah sesi pengukuran
+    tb_val = data.get("tinggi_badan")
+    bb_val = data.get("berat_badan")
+    if tb_val is None or bb_val is None:
+        import re
+        for item in hasil_list:
+            t_low = str(item.get("tipe", "")).lower()
+            m_num = re.search(r"(\d+(?:\.\d+)?)", str(item.get("nilai", "")))
+            if m_num:
+                if "tinggi" in t_low and tb_val is None:
+                    tb_val = float(m_num.group(1))
+                elif "berat" in t_low and bb_val is None:
+                    bb_val = float(m_num.group(1))
+    if (tb_val is None or float(tb_val or 0) <= 0) and db_fb_h:
+        tb_val = db_fb_h
+    if (bb_val is None or float(bb_val or 0) <= 0) and db_fb_w:
+        bb_val = db_fb_w
+
+    bmi_info = calculate_bmi_info(bb_val, tb_val, age_val=umur, gender=gender)
+    if bmi_info:
+        ket_full = explicit_bmi_ket or bmi_info["keterangan"]
+        buf += b"--------------------------------\n"
+        buf += ESC_BOLD_ON
+        buf += _ascii_clean(f"BMI (IMT): {bmi_info['bmi']} kg/m2\n")
+        buf += ESC_BOLD_OFF
+        buf += _ascii_clean(f"Kategori : {bmi_info['short_category']}\n")
+        buf += ESC_BOLD_ON + b"Keterangan BMI:\n" + ESC_BOLD_OFF
+        buf += _ascii_clean(_wrap_escpos_text(ket_full, width=32) + "\n")
 
     buf += ESC_ALIGN_CENTER
     buf += b"--------------------------------\n"
@@ -1335,6 +1430,9 @@ def dashboard():
 def measure():
     if g.user is None:
         return redirect(url_for("login"))
+    if g.user[2] != "admin":
+        flash("Akses dibatasi: Akun Operator hanya dapat mengisi pendaftaran pasien dan tidak dapat melakukan pengukuran.", "warning")
+        return redirect(url_for("input_pasien"))
     patient_id = request.args.get("patient_id")
     preselected_patient = None
 
@@ -1354,7 +1452,9 @@ def measure():
             if row:
                 umur_str = calculate_age_detail(row[6]) if row[6] else (f"{row[4]} Thn" if row[4] else "-")
                 preselected_patient = {
-                    "id": row[0], "nama": row[1], "nik": row[2], "alamat": row[3],
+                    "id": row[0],
+                    "patient_code": format_patient_code(row[0]),
+                    "nama": row[1], "nik": row[2], "alamat": row[3],
                     "umur": umur_str, "jenis_kelamin": row[5], "email": row[7],
                     "provinsi": row[8], "kecamatan": row[9], "kelurahan": row[10]
                 }
@@ -1400,8 +1500,9 @@ def input_pasien():
             )
             new_id = cur.fetchone()[0]
             conn.commit()
-            flash(f'Sukses! Pasien "{nama}" berhasil didaftarkan.', "success")
-            if source == "measure":
+            p_code = format_patient_code(new_id)
+            flash(f'Sukses! Pasien "{nama}" berhasil didaftarkan dengan ID Pasien: {p_code}.', "success")
+            if source == "measure" and g.user[2] == "admin":
                 return redirect(url_for("measure", patient_id=new_id))
         except psycopg2.IntegrityError:
             conn.rollback()
@@ -1415,12 +1516,37 @@ def input_pasien():
 
         return redirect(url_for("input_pasien"))
 
-    return render_template("register_patient.html", source=source)
+    recent_patients = []
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT id, nama_lengkap, nik, jenis_kelamin, tanggal_lahir, umur
+            FROM patients
+            ORDER BY id DESC
+            LIMIT 5
+        """)
+        for r in cur.fetchall():
+            u_str = calculate_age_detail(r[4]) if r[4] else (f"{r[5]} Thn" if r[5] else "-")
+            recent_patients.append({
+                "id": r[0],
+                "patient_code": format_patient_code(r[0]),
+                "nama": r[1],
+                "nik": r[2],
+                "jenis_kelamin": r[3],
+                "umur": u_str
+            })
+        cur.close()
+        conn.close()
+    except Exception as e:
+        print(f"[RECENT PATIENTS WARN] {e}")
+
+    return render_template("register_patient.html", source=source, recent_patients=recent_patients)
 
 
 @app.route("/api/search_patients")
 def search_patients():
-    if g.user is None:
+    if g.user is None or g.user[2] != "admin":
         return jsonify([])
     query = request.args.get("q", "").strip()
     conn = get_db_connection()
@@ -1429,10 +1555,13 @@ def search_patients():
         SELECT id, nama_lengkap, nik, alamat, umur, jenis_kelamin,
                tanggal_lahir, email, provinsi, kecamatan, kelurahan
         FROM patients
-        WHERE nama_lengkap ILIKE %s OR nik ILIKE %s
-        ORDER BY nama_lengkap ASC
+        WHERE nama_lengkap ILIKE %s
+           OR nik ILIKE %s
+           OR ('MED-' || id::text) ILIKE %s
+           OR id::text = %s
+        ORDER BY id DESC
         LIMIT 8
-    """, (f"%{query}%", f"%{query}%"))
+    """, (f"%{query}%", f"%{query}%", f"%{query}%", query))
     rows = cur.fetchall()
     cur.close()
     conn.close()
@@ -1441,7 +1570,9 @@ def search_patients():
     for row in rows:
         umur_str = calculate_age_detail(row[6]) if row[6] else (f"{row[4]} Thn" if row[4] else "-")
         results.append({
-            "id": row[0], "nama": row[1], "nik": row[2], "alamat": row[3],
+            "id": row[0],
+            "patient_code": format_patient_code(row[0]),
+            "nama": row[1], "nik": row[2], "alamat": row[3],
             "umur": umur_str, "jenis_kelamin": row[5], "email": row[7],
             "provinsi": row[8], "kecamatan": row[9], "kelurahan": row[10]
         })
@@ -1479,13 +1610,16 @@ def get_patient_by_id(patient_id):
 # ── WebSocket Pengukuran & Simpan Sesi ───────────────────────
 @socketio.on("start_measurement")
 def handle_start_measurement(data):
+    if not _is_session_admin():
+        emit("measurement_error", {"message": "Akses dibatasi: Akun Operator tidak diizinkan melakukan pengukuran."})
+        return
     global active_patient_id, active_patient_name
     flag = str(data.get("flag", ""))
     mtype = str(data.get("type", ""))
     active_patient_id = data.get("patient_id")
     active_patient_name = data.get("patient_name")
 
-    print(f"[MEASURE START] Pasien={active_patient_name} ({active_patient_id}), type={mtype}, flag={flag}")
+    print(f"[MEASURE START] Pasien={active_patient_name} ({format_patient_code(active_patient_id)}), type={mtype}, flag={flag}")
 
     if flag == "suhu" or mtype == "suhu":
         mqtt_client.publish("medical/cmd/suhu", json.dumps({"cmd": "start", "target_mode": "suhu"}))
@@ -1506,6 +1640,9 @@ def handle_stop_measurement():
 
 @socketio.on("save_session_data")
 def handle_save_session(data):
+    if not _is_session_admin():
+        emit("save_status", {"status": "error", "message": "Akses dibatasi: Akun Operator tidak diizinkan menyimpan sesi pengukuran."})
+        return
     patient_id = data.get("patient_id")
     results = data.get("results") or {}
     user_id = session.get("user_id")
@@ -1647,6 +1784,9 @@ def handle_save_session(data):
 def data_pengukuran():
     if g.user is None:
         return redirect(url_for("login"))
+    if g.user[2] != "admin":
+        flash("Akses dibatasi: Akun Operator hanya dapat mengisi pendaftaran pasien.", "warning")
+        return redirect(url_for("input_pasien"))
 
     start_date = request.args.get("start_date")
     end_date = request.args.get("end_date")
@@ -1667,8 +1807,8 @@ def data_pengukuran():
         conditions.append("m.measured_at >= %s AND m.measured_at <= %s")
         params.extend([f"{start_date} 00:00:00", f"{end_date} 23:59:59"])
     if search_query:
-        conditions.append("(p.nama_lengkap ILIKE %s OR p.nik ILIKE %s)")
-        params.extend([f"%{search_query}%", f"%{search_query}%"])
+        conditions.append("(p.nama_lengkap ILIKE %s OR p.nik ILIKE %s OR ('MED-' || p.id::text) ILIKE %s OR p.id::text = %s)")
+        params.extend([f"%{search_query}%", f"%{search_query}%", f"%{search_query}%", search_query])
     if conditions:
         query += " WHERE " + " AND ".join(conditions)
     query += " GROUP BY p.id, p.nama_lengkap ORDER BY last_measured DESC"
@@ -1711,6 +1851,8 @@ def get_patient_measurements(patient_id):
     jk_str = p_row[2] or "Laki-laki"
 
     biodata = {
+        "id": patient_id,
+        "patient_code": format_patient_code(patient_id),
         "nama": p_row[0], "nik": p_row[1], "jenis_kelamin": jk_str, "alamat": p_row[3],
         "umur": umur_display, "umur_tahun": umur_years, "no_hp": p_row[5], "email": p_row[6],
         "provinsi": p_row[7], "kecamatan": p_row[8], "kelurahan": p_row[9],
@@ -1813,7 +1955,7 @@ def get_patient_measurements(patient_id):
 
 @app.route("/patient/edit/<int:patient_id>", methods=["POST"])
 def edit_patient(patient_id):
-    if g.user is None:
+    if g.user is None or g.user[2] != "admin":
         return jsonify({"error": "Unauthorized"}), 401
     data = request.form
     conn = get_db_connection()
@@ -1840,7 +1982,7 @@ def edit_patient(patient_id):
 
 @app.route("/patient/delete/<int:patient_id>", methods=["POST"])
 def delete_patient(patient_id):
-    if g.user is None:
+    if g.user is None or g.user[2] != "admin":
         return jsonify({"error": "Unauthorized"}), 401
     conn = get_db_connection()
     cur = conn.cursor()
@@ -1857,7 +1999,7 @@ def delete_patient(patient_id):
 
 
 CSV_HEADERS = [
-    "Nama Pasien", "NIK", "Jenis Kelamin", "Umur", "Provinsi", "Kecamatan", "Kelurahan", "Alamat",
+    "ID Pasien", "Nama Pasien", "NIK", "Jenis Kelamin", "Umur", "Provinsi", "Kecamatan", "Kelurahan", "Alamat",
     "Tanggal Pengukuran", "Kolesterol (mg/dL)", "Asam Urat (mg/dL)", "Gula Darah (mg/dL)",
     "Tensi Sys (mmHg)", "Tensi Dia (mmHg)", "Detak Jantung (bpm)", "SpO2 (%)", "Suhu Tubuh (C)",
     "Tinggi Badan (cm)", "Berat Badan (kg)"
@@ -1865,6 +2007,7 @@ CSV_HEADERS = [
 
 EXPORT_SELECT_SQL = """
     SELECT
+        ('MED-' || p.id::text) AS patient_code,
         p.nama_lengkap, p.nik, p.jenis_kelamin, p.tanggal_lahir,
         p.provinsi, p.kecamatan, p.kelurahan, p.alamat,
         m.measured_at, m.cholesterol_value, m.uric_acid_value, m.blood_sugar_value,
@@ -1881,7 +2024,7 @@ def _rows_to_csv_response(rows, filename):
     writer.writerow(CSV_HEADERS)
     for row in rows:
         row_list = list(row)
-        row_list[3] = calculate_age_years(row_list[3]) if row_list[3] else "-"
+        row_list[4] = calculate_age_years(row_list[4]) if row_list[4] else "-"
         writer.writerow(row_list)
     output.seek(0)
     return Response(
@@ -1893,8 +2036,8 @@ def _rows_to_csv_response(rows, filename):
 
 @app.route("/export/all")
 def export_all():
-    if g.user is None:
-        return redirect(url_for("login"))
+    if g.user is None or g.user[2] != "admin":
+        return redirect(url_for("input_pasien"))
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute(EXPORT_SELECT_SQL + " ORDER BY p.nama_lengkap, m.measured_at;")
@@ -1906,8 +2049,8 @@ def export_all():
 
 @app.route("/export/selected")
 def export_selected():
-    if g.user is None:
-        return redirect(url_for("login"))
+    if g.user is None or g.user[2] != "admin":
+        return redirect(url_for("input_pasien"))
     patient_ids = request.args.get("ids")
     if not patient_ids:
         flash("Tidak ada pasien yang dipilih untuk diekspor.", "warning")
@@ -1927,8 +2070,8 @@ def export_selected():
 
 @app.route("/export/patient/<int:patient_id>")
 def export_patient(patient_id):
-    if g.user is None:
-        return redirect(url_for("login"))
+    if g.user is None or g.user[2] != "admin":
+        return redirect(url_for("input_pasien"))
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute(EXPORT_SELECT_SQL + " WHERE p.id = %s ORDER BY m.measured_at;", (patient_id,))
@@ -1938,7 +2081,7 @@ def export_patient(patient_id):
     if not rows:
         flash("Tidak ada data pengukuran untuk pasien tersebut.", "warning")
         return redirect(url_for("data_pengukuran"))
-    safe_name = "".join(c if c.isalnum() else "_" for c in rows[0][0].lower())
+    safe_name = "".join(c if c.isalnum() else "_" for c in f"{rows[0][0]}_{rows[0][1]}".lower())
     return _rows_to_csv_response(rows, f"data_pengukuran_{safe_name}.csv")
 
 
@@ -2010,7 +2153,7 @@ def _send_rows_to_dinkes(rows, selected_puskesmas):
 
 @app.route("/upload_data", methods=["POST"])
 def upload_data():
-    if g.user is None:
+    if g.user is None or g.user[2] != "admin":
         return jsonify({"status": "error", "message": "Akses ditolak"}), 401
     req_data = request.json or {}
     selected_puskesmas = req_data.get("puskesmas")
@@ -2443,10 +2586,13 @@ def api_print_patient_history():
     buf += ESC_BOLD_OFF
     buf += b"================================\n"
     buf += ESC_ALIGN_LEFT
-    buf += _ascii_clean(f"Nama    : {nama}\n")
-    buf += _ascii_clean(f"NIK     : {nik or '-'}\n")
-    buf += _ascii_clean(f"Pasien  : {jk} / {umur_str}\n")
-    buf += _ascii_clean(f"Periode : {periode_label}\n")
+    buf += ESC_BOLD_ON
+    buf += _ascii_clean(f"ID Pasien: {format_patient_code(patient_id)}\n")
+    buf += ESC_BOLD_OFF
+    buf += _ascii_clean(f"Nama     : {nama}\n")
+    buf += _ascii_clean(f"NIK      : {nik or '-'}\n")
+    buf += _ascii_clean(f"Pasien   : {jk} / {umur_str}\n")
+    buf += _ascii_clean(f"Periode  : {periode_label}\n")
     buf += b"================================\n"
 
     last_h = 0.0
@@ -2487,8 +2633,8 @@ def api_print_patient_history():
         if h_v > 0 and w_v > 0:
             rbmi = calculate_bmi_info(w_v, h_v, age_val=umur_years, gender=jk)
             if rbmi:
-                buf += _ascii_clean(f"  BMI (IMT)  : {rbmi['bmi']} kg/m2\n")
-                buf += _ascii_clean(f"  Ket. BMI   : {rbmi['receipt_status']}\n")
+                buf += _ascii_clean(f"  BMI (IMT)  : {rbmi['bmi']} kg/m2 ({rbmi['short_category']})\n")
+                buf += _ascii_clean(_wrap_escpos_text(f"Ket. BMI: {rbmi['keterangan']}", width=32, indent="  ") + "\n")
         buf += b"--------------------------------\n"
 
     # Ringkasan BMI Akhir (termasuk jika tinggi & berat diukur pada baris terpisah di hari tsb)
@@ -2498,9 +2644,9 @@ def api_print_patient_history():
     if final_bmi:
         buf += ESC_BOLD_ON
         buf += _ascii_clean(f"RINGKASAN BMI (TB {eff_h:.1f}/BB {eff_w:.1f})\n")
-        buf += _ascii_clean(f"BMI: {final_bmi['bmi']} kg/m2\n")
+        buf += _ascii_clean(f"BMI: {final_bmi['bmi']} kg/m2 ({final_bmi['short_category']})\n")
         buf += ESC_BOLD_OFF
-        buf += _ascii_clean(f"Ket: {final_bmi['receipt_status']}\n")
+        buf += _ascii_clean(_wrap_escpos_text(f"Keterangan BMI: {final_bmi['keterangan']}", width=32) + "\n")
         buf += b"--------------------------------\n"
 
     buf += ESC_ALIGN_CENTER

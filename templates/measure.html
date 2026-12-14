@@ -253,8 +253,8 @@
         <div class="form-container">
             <h3>Cari Pasien Terdaftar</h3>
             <div class="form-group autocomplete">
-                <label>Nama Pasien / NIK</label>
-                <input type="text" id="search_patient_name" placeholder="Ketik nama pasien atau NIK..." autocomplete="off" />
+                <label>ID Pasien (MED-...) / Nama Pasien / NIK</label>
+                <input type="text" id="search_patient_name" placeholder="Ketik ID Pasien (cth: MED-1), nama pasien, atau NIK..." autocomplete="off" />
                 <div id="autocomplete-list" class="autocomplete-items"></div>
             </div>
         </div>
@@ -265,6 +265,7 @@
             <h3>Detail Pasien</h3>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                 <div>
+                    <p><strong>ID Pasien:</strong> <span id="detail_id_pasien" style="font-weight: 800; color: #073763; background: #e0f2fe; border: 1px solid #bae6fd; padding: 1px 9px; border-radius: 6px;">-</span></p>
                     <p><strong>Nama:</strong> <span id="detail_nama"></span></p>
                     <p><strong>NIK:</strong> <span id="detail_nik"></span></p>
                     <p><strong>Umur:</strong> <span id="detail_umur"></span></p>
@@ -579,8 +580,17 @@
             $("#measurementChoiceModal").css("display", "flex");
         }
 
+        function formatPatientCodeJs(pid) {
+            if (pid === null || pid === undefined) return "-";
+            const s = String(pid).trim();
+            if (!s || s === "-") return "-";
+            return s.toUpperCase().startsWith("MED-") ? s.toUpperCase() : `MED-${s}`;
+        }
+
         function showPatientDataAndControls(patient) {
+            const pCode = patient.patient_code || formatPatientCodeJs(patient.id);
             currentSessionData.patient_id = patient.id;
+            currentSessionData.patient_code = pCode;
             currentSessionData.patient_name = patient.nama;
             currentSessionData.patient_gender = patient.jenis_kelamin;
             currentSessionData.patient_age = patient.umur;
@@ -590,6 +600,7 @@
             setSessionMenuLock(true);
             syncMeasureModalButtons();
 
+            $("#detail_id_pasien").text(pCode);
             $("#detail_nama").text(patient.nama);
             $("#detail_nik").text(patient.nik);
             $("#detail_alamat").text(patient.alamat);
@@ -617,7 +628,8 @@
             $('#existingPatientSection').hide();
             $('#measurementControl').hide();
 
-            currentSessionData = { patient_id: null, patient_gender: 'laki-laki', patient_age: null, results: {}, raw_log_ids: {}, ground_truths: {} };
+            currentSessionData = { patient_id: null, patient_code: null, patient_gender: 'laki-laki', patient_age: null, results: {}, raw_log_ids: {}, ground_truths: {} };
+            $("#detail_id_pasien").text("-");
             sessionFinalized = false;
             unconfirmedTypes.clear();
             confirmedTypes.clear();
@@ -813,7 +825,7 @@
         function calculateBmiInfoJs(weightKg, heightCm, ageVal, genderVal) {
             const w = parseFloat(weightKg || 0);
             const h = parseFloat(heightCm || 0);
-            if (!(w >= 2 && h >= 40)) return null;
+            if (!(w >= 2 && h >= 10)) return null;
 
             const hM = h / 100.0;
             const bmi = Math.round((w / (hM * hM)) * 10) / 10;
@@ -1117,14 +1129,15 @@
         });
 
         $("#search_patient_name").on("input", function () {
-            const q = $(this).val();
+            const q = $(this).val().trim();
             const list = $("#autocomplete-list");
-            if (q.length < 2) { list.empty(); return; }
+            if (q.length < 1) { list.empty(); return; }
 
             $.getJSON(`/api/search_patients?q=${encodeURIComponent(q)}`, function (data) {
                 list.empty();
                 $.each(data, function (i, p) {
-                    $("<div>").html(`<strong>${p.nama}</strong><br><small>${p.nik}</small>`)
+                    const pCode = p.patient_code || formatPatientCodeJs(p.id);
+                    $("<div>").html(`<span style="background:#0b4f8a; color:#fff; padding:1px 7px; border-radius:5px; font-size:0.75rem; font-weight:700; margin-right:6px;">${pCode}</span><strong>${p.nama}</strong><br><small>NIK: ${p.nik}</small>`)
                         .click(() => {
                             list.empty();
                             $("#existingPatientSection").hide();
@@ -1562,16 +1575,22 @@
                 hasilArray.push({
                     tipe: "BMI (IMT)",
                     nilai: `${bmiPrintInfo.bmi} kg/m2`,
-                    status: bmiPrintInfo.receiptStatus
+                    status: bmiPrintInfo.shortCategory,
+                    keterangan: bmiPrintInfo.keterangan
                 });
             }
 
+            const pIdCode = $("#detail_id_pasien").text().trim() || formatPatientCodeJs(currentSessionData.patient_id);
             const payload = {
+                patient_id: currentSessionData.patient_id || null,
+                id_pasien: pIdCode,
                 nama: $("#detail_nama").text(),
+                nik: $("#detail_nik").text(),
                 jenis_kelamin: $("#detail_jenis_kelamin").text(),
                 umur: $("#detail_umur").text(),
                 tinggi_badan: currentSessionData.results['tinggi_badan'] || null,
                 berat_badan: currentSessionData.results['berat_badan'] || null,
+                bmi_keterangan: bmiPrintInfo ? bmiPrintInfo.keterangan : "",
                 tanggal: now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID'),
                 hasil: hasilArray
             };

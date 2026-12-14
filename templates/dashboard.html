@@ -21,9 +21,9 @@
 
 <div class="form-container">
     {% if g.user and g.user[2] == 'admin' %}
-    <p style="margin-bottom: 15px;">Sebagai <strong>Admin</strong>, Anda memiliki akses penuh ke pengukuran pasien, manajemen operator, kalibrasi sensor I2C, pengaturan WiFi, serta integrasi API Dinas Kesehatan.</p>
+    <p style="margin-bottom: 15px;">Sebagai <strong>Admin</strong>, Anda memiliki akses penuh ke pendaftaran &amp; pengukuran pasien, riwayat pengukuran, manajemen operator, kalibrasi sensor I2C/BLE, pengaturan WiFi, serta integrasi API Dinas Kesehatan.</p>
     {% elif g.user and g.user[2] == 'operator' %}
-    <p style="margin-bottom: 15px;">Sebagai <strong>Operator</strong>, Anda dapat mendaftarkan pasien baru, melakukan pengukuran kesehatan, dan mengelola riwayat pengukuran.</p>
+    <p style="margin-bottom: 15px;">Sebagai <strong>Operator</strong>, Anda bertugas <strong>mengisi pendaftaran data pasien baru (Input Pasien)</strong>. Proses pengukuran pemeriksaan kesehatan dilakukan melalui akun <strong>Admin</strong>.</p>
     {% else %}
     <p style="margin-bottom: 15px;">Selamat datang di Sistem Monitoring Kesehatan MEDISYN.</p>
     {% endif %}
@@ -32,12 +32,14 @@
         <a href="{{ url_for('input_pasien') }}" class="btn-submit" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             <i class="fas fa-user-plus"></i> Daftar Pasien Baru
         </a>
+        {% if g.user and g.user[2] == 'admin' %}
         <a href="{{ url_for('measure') }}" class="btn-submit" style="background-color: #28a745; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             <i class="fas fa-heartbeat"></i> Mulai Pengukuran
         </a>
         <a href="{{ url_for('data_pengukuran') }}" class="btn-submit" style="background-color: #17a2b8; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
             <i class="fas fa-chart-line"></i> Lihat Data Pengukuran
         </a>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

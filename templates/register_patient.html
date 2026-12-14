@@ -84,6 +84,36 @@
         </button>
     </form>
 </div>
+
+{% if recent_patients %}
+<div class="form-container" style="margin-top: 20px;">
+    <h3 style="margin-bottom: 10px; font-size: 1.05rem; color: #073763;"><i class="fas fa-id-badge"></i> Pasien Terdaftar Terbaru (ID Pasien)</h3>
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem;">
+            <thead>
+                <tr style="background: #f1f5f9; color: #0f172a; text-align: left;">
+                    <th style="padding: 8px 10px; border-bottom: 1px solid #cbd5e1;">ID Pasien</th>
+                    <th style="padding: 8px 10px; border-bottom: 1px solid #cbd5e1;">Nama Lengkap</th>
+                    <th style="padding: 8px 10px; border-bottom: 1px solid #cbd5e1;">NIK</th>
+                    <th style="padding: 8px 10px; border-bottom: 1px solid #cbd5e1;">Gender / Umur</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rp in recent_patients %}
+                <tr>
+                    <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0;">
+                        <span style="background: #e0f2fe; color: #073763; border: 1px solid #bae6fd; padding: 2px 8px; border-radius: 6px; font-weight: 800;">{{ rp.patient_code }}</span>
+                    </td>
+                    <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">{{ rp.nama }}</td>
+                    <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; color: #475569;">{{ rp.nik }}</td>
+                    <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; color: #475569;">{{ rp.jenis_kelamin }} • {{ rp.umur }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
