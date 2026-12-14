@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="1040" viewBox="0 0 1220 1040">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.8" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.2 5 L 0 8.8 z" fill="#111111"/>
+    </marker>
+    <marker id="arrowStart" viewBox="0 0 10 10" refX="1.2" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+      <path d="M 9.2 1.2 L 0 5 L 9.2 8.8 z" fill="#111111"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+      .fig-title { font-size: 18px; font-weight: 800; letter-spacing: 0.3px; }
+      .fig-sub { font-size: 11.5px; font-weight: 500; }
+      .grp-title { font-size: 12.5px; font-weight: 800; }
+      .box-title { font-size: 12px; font-weight: 700; }
+      .box-body { font-size: 10.6px; font-weight: 500; }
+      .small-lbl { font-size: 10px; font-weight: 700; }
+      .ref-num { font-size: 10.2px; font-weight: 800; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="1220" height="1040" fill="#FFFFFF"/>
+
+  <rect x="20" y="12" width="1180" height="44" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="610" y="31" text-anchor="middle" class="fig-title" fill="#111111">GAMBAR 5 — DIAGRAM ALIR ORKESTRASI 4 PERANGKAT BLE SINGLE-RADIO LOCK</text>
+  <text x="610" y="47" text-anchor="middle" class="fig-sub" fill="#333333">Arbitrase Adapter Bluetooth Tunggal Raspberry Pi 5 (Omron HEM-7156T, eufy T9120, bleScaleHeight, &amp; Printer POS 58 MP58)</text>
+
+  <g>
+    <rect x="450" y="78" width="320" height="40" rx="20" fill="#F2F2F2" stroke="#111111" stroke-width="1.8"/>
+    
+  <g>
+    <rect x="440" y="70" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="461" y="82.2" text-anchor="middle" class="ref-num" fill="#111111">(500)</text>
+  </g>
+    <text x="610" y="102.5" text-anchor="middle" class="box-title" fill="#111111">MULAI OPERASI PERANGKAT BLE</text>
+  </g>
+  <g>
+    <rect x="310" y="142" width="600" height="56" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="300" y="133" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="321" y="145.2" text-anchor="middle" class="ref-num" fill="#111111">(505)</text>
+  </g>
+    <text x="610" y="168" text-anchor="middle" class="box-title" fill="#111111">Pastikan Adapter hci0 dalam Mode LE Only (btmgmt bredr off)</text>
+<text x="610" y="182.5" text-anchor="middle" class="box-body" fill="#111111">Akuisisi Kunci Tunggal ble_adapter_lock (Mencegah Konflik Scan/GATT)</text>
+
+  </g>
+  <g>
+    <polygon points="610,223 755,260 610,297 465,260" fill="#FFFFFF" stroke="#111111" stroke-width="1.8"/>
+    
+  <g>
+    <rect x="453" y="219" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="474" y="231.2" text-anchor="middle" class="ref-num" fill="#111111">(510)</text>
+  </g>
+    <text x="610" y="257" text-anchor="middle" class="box-title" fill="#111111">Jenis Perangkat</text>
+<text x="610" y="271" text-anchor="middle" class="box-title" fill="#111111">Target BLE ?</text>
+
+  </g>
+  <g>
+    <rect x="32" y="356" width="266" height="86" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="22" y="347" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="43" y="359.2" text-anchor="middle" class="ref-num" fill="#111111">(520)</text>
+  </g>
+    <text x="165" y="382.5" text-anchor="middle" class="box-title" fill="#111111">Tensimeter Omron HEM-7156T</text>
+<text x="165" y="397" text-anchor="middle" class="box-body" fill="#111111">Scan/Pair (-P-) 00:5F:BF:E2:25:DC</text>
+<text x="165" y="411.5" text-anchor="middle" class="box-body" fill="#111111">Service 0x1810 • Sync 0x2A2B</text>
+<text x="165" y="426" text-anchor="middle" class="box-body" fill="#111111">Notify 0x2A35 (IEEE SFLOAT)</text>
+
+  </g>
+  <g>
+    <rect x="32" y="470" width="266" height="96" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="22" y="461" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="43" y="473.2" text-anchor="middle" class="ref-num" fill="#111111">(525)</text>
+  </g>
+    <text x="165" y="501.5" text-anchor="middle" class="box-title" fill="#111111">Ekstrak SYS, DIA, &amp; Pulse</text>
+<text x="165" y="516" text-anchor="middle" class="box-body" fill="#111111">Auto-Isi Kartu Tensi &amp; BPM</text>
+<text x="165" y="530.5" text-anchor="middle" class="box-body" fill="#111111">Tautkan Pasangan Omron–PPG</text>
+<text x="165" y="545" text-anchor="middle" class="box-body" fill="#111111">MAX30102 → Auto-Kalibrasi ML</text>
+
+  </g>
+  <g>
+    <rect x="329" y="356" width="266" height="86" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="319" y="347" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="340" y="359.2" text-anchor="middle" class="ref-num" fill="#111111">(530)</text>
+  </g>
+    <text x="462" y="382.5" text-anchor="middle" class="box-title" fill="#111111">Timbangan eufy T9120</text>
+<text x="462" y="397" text-anchor="middle" class="box-body" fill="#111111">MAC BC:0F:B7:1B:6E:B0</text>
+<text x="462" y="411.5" text-anchor="middle" class="box-body" fill="#111111">Scan Pasif Adv &lt;0x0FBC&gt; &amp;</text>
+<text x="462" y="426" text-anchor="middle" class="box-body" fill="#111111">GATT 0xFFF0 / Notify 0xFFF4</text>
+
+  </g>
+  <g>
+    <rect x="329" y="470" width="266" height="96" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="319" y="461" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="340" y="473.2" text-anchor="middle" class="ref-num" fill="#111111">(535)</text>
+  </g>
+    <text x="462" y="501.5" text-anchor="middle" class="box-title" fill="#111111">Dekode Frame 11-Byte 0xCF</text>
+<text x="462" y="516" text-anchor="middle" class="box-body" fill="#111111">Berat = uint16 LE / 100 (kg)</text>
+<text x="462" y="530.5" text-anchor="middle" class="box-body" fill="#111111">Verifikasi XOR &amp; Kunci Stabil</text>
+<text x="462" y="545" text-anchor="middle" class="box-body" fill="#111111">(pkt[9]==0x00 / 8 Sampel ≤0.05)</text>
+
+  </g>
+  <g>
+    <rect x="625" y="356" width="266" height="86" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="615" y="347" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="636" y="359.2" text-anchor="middle" class="ref-num" fill="#111111">(540)</text>
+  </g>
+    <text x="758" y="382.5" text-anchor="middle" class="box-title" fill="#111111">Stadiometer bleScaleHeight</text>
+<text x="758" y="397" text-anchor="middle" class="box-body" fill="#111111">ESP32-C3 + HC-SR04 + OLED</text>
+<text x="758" y="411.5" text-anchor="middle" class="box-body" fill="#111111">MAC DC:B4:D9:8C:4C:1E</text>
+<text x="758" y="426" text-anchor="middle" class="box-body" fill="#111111">Service 4fafc201 / Char beb5483e</text>
+
+  </g>
+  <g>
+    <rect x="625" y="470" width="266" height="96" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="615" y="461" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="636" y="473.2" text-anchor="middle" class="ref-num" fill="#111111">(545)</text>
+  </g>
+    <text x="758" y="501.5" text-anchor="middle" class="box-title" fill="#111111">Mode Jarak Langsung 2.5–400cm</text>
+<text x="758" y="516" text-anchor="middle" class="box-body" fill="#111111">Terima Notify UTF-8 (UKUR/HOLD)</text>
+<text x="758" y="530.5" text-anchor="middle" class="box-body" fill="#111111">Fallback READ Karakteristik</text>
+<text x="758" y="545" text-anchor="middle" class="box-body" fill="#111111">Reset '0.0' saat Tombol RESET</text>
+
+  </g>
+  <g>
+    <rect x="922" y="356" width="266" height="86" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="912" y="347" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="933" y="359.2" text-anchor="middle" class="ref-num" fill="#111111">(550)</text>
+  </g>
+    <text x="1055" y="382.5" text-anchor="middle" class="box-title" fill="#111111">Printer POS 58 MP58 (RPP02N)</text>
+<text x="1055" y="397" text-anchor="middle" class="box-body" fill="#111111">MAC DC:0D:51:61:2D:52</text>
+<text x="1055" y="411.5" text-anchor="middle" class="box-body" fill="#111111">Render Dual-Logo GS v 0 368×74</text>
+<text x="1055" y="426" text-anchor="middle" class="box-body" fill="#111111">Format MED-{id}, Hasil &amp; Ket. BMI</text>
+
+  </g>
+  <g>
+    <rect x="922" y="470" width="266" height="96" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="912" y="461" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="933" y="473.2" text-anchor="middle" class="ref-num" fill="#111111">(555)</text>
+  </g>
+    <text x="1055" y="501.5" text-anchor="middle" class="box-title" fill="#111111">Tulis Chunk GATT 0x18F0/0x2AF1</text>
+<text x="1055" y="516" text-anchor="middle" class="box-body" fill="#111111">(100 Byte/Paket, Jeda 25 ms)</text>
+<text x="1055" y="530.5" text-anchor="middle" class="box-body" fill="#111111">Jika BLE Gagal → Fallback</text>
+<text x="1055" y="545" text-anchor="middle" class="box-body" fill="#111111">Otomatis ke USB (0x0416:0x5011)</text>
+
+  </g>
+  <g>
+    <rect x="270" y="616" width="680" height="58" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="260" y="607" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="281" y="619.2" text-anchor="middle" class="ref-num" fill="#111111">(560)</text>
+  </g>
+    <text x="610" y="643" text-anchor="middle" class="box-title" fill="#111111">Jalankan bluetoothctl trust &lt;MAC&gt; &amp; Simpan MAC ke calibration_config.json</text>
+<text x="610" y="657.5" text-anchor="middle" class="box-body" fill="#111111">Lepas Kunci Tunggal ble_adapter_lock agar Perangkat BLE Lain Siap Digunakan</text>
+
+  </g>
+  <g>
+    <rect x="270" y="704" width="680" height="62" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="260" y="695" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="281" y="707.2" text-anchor="middle" class="ref-num" fill="#111111">(565)</text>
+  </g>
+    <text x="610" y="733" text-anchor="middle" class="box-title" fill="#111111">Simpan Log Mentah ke raw_sensor_data (tensi_omron_ble / berat_eufy_ble / tinggi_esp32_ble)</text>
+<text x="610" y="747.5" text-anchor="middle" class="box-body" fill="#111111">Publikasi Hasil ke MQTT → Socket.IO → Update Kartu UI &amp; Hitung BMI Otomatis</text>
+
+  </g>
+  <g>
+    <rect x="270" y="796" width="680" height="56" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="260" y="787" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="281" y="799.2" text-anchor="middle" class="ref-num" fill="#111111">(570)</text>
+  </g>
+    <text x="610" y="822" text-anchor="middle" class="box-title" fill="#111111">Verifikasi Status &amp; Pairing Aktif di Menu Pengaturan (/settings)</text>
+<text x="610" y="836.5" text-anchor="middle" class="box-body" fill="#111111">Lencana Status Real-Time + Bacaan Baterai (0x2A19) / Jarak (cm) + Test Print</text>
+
+  </g>
+  <g>
+    <rect x="470" y="888" width="280" height="42" rx="21" fill="#F2F2F2" stroke="#111111" stroke-width="1.8"/>
+    
+  <g>
+    <rect x="460" y="880" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="481" y="892.2" text-anchor="middle" class="ref-num" fill="#111111">(575)</text>
+  </g>
+    <text x="610" y="913.5" text-anchor="middle" class="box-title" fill="#111111">SELESAI OPERASI BLE</text>
+  </g><path d="M 610 118 L 610 142" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M 610 198 L 610 223" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M 610 297 L 610 318 L 165 318 L 165 356" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+    <rect x="144.5" y="326" width="41" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="165" y="337" text-anchor="middle" class="small-lbl" fill="#111111">Omron</text>
+<path d="M 610 297 L 610 318 L 462 318 L 462 356" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+    <rect x="441.5" y="326" width="41" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="462" y="337" text-anchor="middle" class="small-lbl" fill="#111111">Berat</text>
+<path d="M 610 297 L 610 318 L 758 318 L 758 356" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+    <rect x="734.4" y="326" width="47.2" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="758" y="337" text-anchor="middle" class="small-lbl" fill="#111111">Tinggi</text>
+<path d="M 610 297 L 610 318 L 1055 318 L 1055 356" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+    <rect x="1028.3" y="326" width="53.4" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="1055" y="337" text-anchor="middle" class="small-lbl" fill="#111111">Printer</text>
+<path d="M 165 442 L 165 470" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M 165 566 L 165 592 L 610 592 L 610 616" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M 462 442 L 462 470" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M 462 566 L 462 592 L 610 592 L 610 616" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M 758 442 L 758 470" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M 758 566 L 758 592 L 610 592 L 610 616" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M 1055 442 L 1055 470" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M 1055 566 L 1055 592 L 610 592 L 610 616" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M 610 674 L 610 704" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M 610 766 L 610 796" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<path d="M 610 852 L 610 888" fill="none" stroke="#111111" stroke-width="1.7"  marker-end="url(#arrow)"/>
+</svg>

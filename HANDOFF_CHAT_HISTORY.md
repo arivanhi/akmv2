@@ -915,3 +915,24 @@ ada perbaikan sedikit ya, cek pembaruannya. untuk revisi terbarunya untuk akun o
 5. **Pembaruan Buku Panduan PDF (`panduan/Panduan_Penggunaan_MEDISYN.pdf` — Edisi v3.2) & Dokumentasi `.md`**, *commit & push* ke GitHub (`origin/main`), serta *deploy* & verifikasi pada Raspberry Pi `192.168.100.166`.
 
 ---
+
+### Turn 35 (2026-12-14 18:38:00 +07:00)
+**USER:**
+
+ok selanjutnya buatkan arsitektur program, flowchart, diagram block sistem untuk dibuatkan patennya. serta screenshot webnya juga ya. simpan dalam folder HKI kemudian git push kan juga ya
+
+**ANTIGRAVITY:**
+
+1. **Penyusunan Paket Lengkap Pengajuan Paten & HKI DJKI pada Folder `HKI/`**:
+   - **Draf Teknis Deskripsi Paten (`HKI/00_RINGKASAN_PATEN_MEDISYN.md` & `HKI/README.md`)**: Disusun mengikuti struktur formulir Paten/Paten Sederhana DJKI (Judul, Bidang Teknik, Latar Belakang, Ringkasan Invensi 5 Poin Kebaruan, Uraian Singkat & Lengkap Gambar dengan pemetaan 1-ke-1 nomor referensi `(100)–(575)`, Draf Klaim Mandiri 1–2 & Klaim Turunan 3–5, serta Abstrak ≤ 200 kata).
+   - **5 Gambar Paten Resmi Standar Monokrom Hitam-Putih DJKI (`HKI/01_DIAGRAM_PATEN/` — `.svg`, `.png` 2x, & `Kompilasi_Gambar_Paten_MEDISYN_DJKI.pdf`)**:
+     - `Gambar_1_Diagram_Blok_Sistem_MEDISYN` `(100)–(162)`
+     - `Gambar_2_Arsitektur_Program_Perangkat_Lunak` `(210)–(253)`
+     - `Gambar_3_Flowchart_Sistem_Utama_EndToEnd` `(300)–(385)`
+     - `Gambar_4_Flowchart_Akuisisi_Spektroskopi_IQR_ML` `(400)–(465)`
+     - `Gambar_5_Flowchart_Akuisisi_BLE_MultiPerangkat_SingleRadio` `(500)–(575)`
+   - **5 Versi Berwarna Presentasi (`HKI/02_DIAGRAM_PRESENTASI_BERWARNA/` — `.svg` & `.png`)** untuk sidang substantif/presentasi Sentra HKI FTC UDINUS.
+   - **20 Tangkapan Layar Antarmuka Web Terbaru (`HKI/03_SCREENSHOT_WEB/` & `Lampiran_Screenshot_Antarmuka_Web_MEDISYN.pdf`)**: Diambil langsung dari unit live `192.168.100.166` mencakup Login+Keyboard Virtual, Dashboard Admin vs Operator terbatas, Sidebar Minimize `M`, Input Pasien kode `MED-{id}`, Detail Pasien `MED-{id}` + BMI, Pilih Jenis 3-in-1, Metode Tensi Omron vs Sensor, Antropometri BLE, Kartu Hasil, Daftar & Detail Riwayat Tabel Scroll + Modal Cetak 1 Hari/Range, Tambah User, Pengaturan I2C + 4 BLE + Kalibrasi + WiFi/API, Evaluasi AI + Pagination `Prev 1 2 3 ... Next`, dan Safe Shutdown.
+2. **Verifikasi Visual Seluruh Diagram & Screenshot**, pembaruan `README.md`, `.agents/rules/medisyn-project-context.md`, dan `HANDOFF_CHAT_HISTORY.md` (+ `EXPORT_CHAT_MEDISYN_AKMV2.md`), *commit & push* ke GitHub (`origin/main`), serta sinkronisasi ke Raspberry Pi `192.168.100.166`.
+
+---

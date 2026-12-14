@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="850" viewBox="0 0 1240 850">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.8" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.2 5 L 0 8.8 z" fill="#111111"/>
+    </marker>
+    <marker id="arrowStart" viewBox="0 0 10 10" refX="1.2" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+      <path d="M 9.2 1.2 L 0 5 L 9.2 8.8 z" fill="#111111"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+      .fig-title { font-size: 18px; font-weight: 800; letter-spacing: 0.3px; }
+      .fig-sub { font-size: 11.5px; font-weight: 500; }
+      .grp-title { font-size: 12.5px; font-weight: 800; }
+      .box-title { font-size: 12px; font-weight: 700; }
+      .box-body { font-size: 10.6px; font-weight: 500; }
+      .small-lbl { font-size: 10px; font-weight: 700; }
+      .ref-num { font-size: 10.2px; font-weight: 800; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="1240" height="850" fill="#FFFFFF"/>
+
+  <rect x="20" y="12" width="1200" height="44" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+  <text x="620" y="31" text-anchor="middle" class="fig-title" fill="#111111">GAMBAR 2 — DIAGRAM ARSITEKTUR PROGRAM PERANGKAT LUNAK MEDISYN</text>
+  <text x="620" y="47" text-anchor="middle" class="fig-sub" fill="#333333">Arsitektur 5 Lapisan Berbasis Kontainer Docker: UI Kiosk RBAC → Flask-SocketIO → MQTT → Worker I2C/BLE/ML → Persistensi</text>
+
+  <g>
+    <rect x="30" y="74" width="1180" height="126" rx="3" fill="#FAFAFA" stroke="#111111" stroke-width="1.7" />
+    <rect x="30" y="74" width="1180" height="28" rx="3" fill="#F2F2F2" stroke="#111111" stroke-width="1.4"/>
+    
+  <g>
+    <rect x="38" y="79.5" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="59" y="91.7" text-anchor="middle" class="ref-num" fill="#111111">(210)</text>
+  </g>
+    <text x="82" y="92.5" class="grp-title" fill="#111111">Lapisan 1 — Antarmuka Pengguna &amp; Kiosk Web Responsif (Client Tier)</text>
+  </g>
+  <g>
+    <rect x="46" y="112" width="368" height="76" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="53" y="118" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="74" y="130.2" text-anchor="middle" class="ref-num" fill="#111111">(211)</text>
+  </g>
+    <text x="96" y="130.5" class="box-title" fill="#111111">Templating Jinja2 &amp; CSS Kiosk 1024x600</text>
+    <text x="56" y="148" class="box-body" fill="#111111">base.html, dashboard, register_patient, measure,</text>
+<text x="56" y="162.5" class="box-body" fill="#111111">data_pengukuran, settings, evaluation, shutdown</text>
+<text x="56" y="177" class="box-body" fill="#111111">Sidebar Sticky, Logo 'M', &amp; Kop Print Dual-Logo</text>
+
+  </g>
+  <g>
+    <rect x="436" y="112" width="368" height="76" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="443" y="118" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="464" y="130.2" text-anchor="middle" class="ref-num" fill="#111111">(212)</text>
+  </g>
+    <text x="486" y="130.5" class="box-title" fill="#111111">Interaksi Sentuh &amp; Pengaman Sesi</text>
+    <text x="446" y="148" class="box-body" fill="#111111">virtual-keyboard.js (Auto QWERTY &amp; Numpad)</text>
+<text x="446" y="162.5" class="box-body" fill="#111111">Penguncian Navigasi Sesi (.session-locked)</text>
+<text x="446" y="177" class="box-body" fill="#111111">Alur Konfirmasi Kartu (Ulang / Selesai → Grey)</text>
+
+  </g>
+  <g>
+    <rect x="826" y="112" width="368" height="76" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="833" y="118" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="854" y="130.2" text-anchor="middle" class="ref-num" fill="#111111">(213)</text>
+  </g>
+    <text x="876" y="130.5" class="box-title" fill="#111111">Komunikasi Real-Time &amp; Visualisasi</text>
+    <text x="836" y="148" class="box-body" fill="#111111">Klien WebSocket Socket.IO (Progres &amp; Hasil Live)</text>
+<text x="836" y="162.5" class="box-body" fill="#111111">Grafik Tren Chart.js, Tabel Scrollable Riwayat,</text>
+<text x="836" y="177" class="box-body" fill="#111111">Pagination Evaluasi AI (10 Baris: Prev 1 2 3 ... Next)</text>
+
+  </g>
+  <g>
+    <rect x="30" y="226" width="1180" height="140" rx="3" fill="#FAFAFA" stroke="#111111" stroke-width="1.7" />
+    <rect x="30" y="226" width="1180" height="28" rx="3" fill="#E5E5E5" stroke="#111111" stroke-width="1.4"/>
+    
+  <g>
+    <rect x="38" y="231.5" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="59" y="243.7" text-anchor="middle" class="ref-num" fill="#111111">(220)</text>
+  </g>
+    <text x="82" y="244.5" class="grp-title" fill="#111111">Lapisan 2 — Logika Aplikasi, Keamanan RBAC, &amp; Mesin Klinis (app.py — Flask-SocketIO :5000)</text>
+  </g>
+  <g>
+    <rect x="46" y="264" width="272" height="90" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="53" y="270" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="74" y="282.2" text-anchor="middle" class="ref-num" fill="#111111">(221)</text>
+  </g>
+    <text x="96" y="282.5" class="box-title" fill="#111111">RBAC &amp; Identitas Pasien</text>
+    <text x="56" y="300" class="box-body" fill="#111111">• Hash Password bcrypt &amp; Session</text>
+<text x="56" y="314.5" class="box-body" fill="#111111">• Operator: Khusus Input Pasien</text>
+<text x="56" y="329" class="box-body" fill="#111111">• Admin: Ukur, Riwayat, Config, AI</text>
+<text x="56" y="343.5" class="box-body" fill="#111111">• Generator Kode MED-{id_pasien}</text>
+
+  </g>
+  <g>
+    <rect x="338" y="264" width="272" height="90" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="345" y="270" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="366" y="282.2" text-anchor="middle" class="ref-num" fill="#111111">(222)</text>
+  </g>
+    <text x="388" y="282.5" class="box-title" fill="#111111">Mesin Klinis &amp; Kalkulator BMI</text>
+    <text x="348" y="300" class="box-body" fill="#111111">• Klasifikasi 9 Parameter Medis</text>
+<text x="348" y="314.5" class="box-body" fill="#111111">• calculate_bmi_info(): BMI &amp; Ket.</text>
+<text x="348" y="329" class="box-body" fill="#111111">  berbasis Gender, Umur, TB, BB</text>
+<text x="348" y="343.5" class="box-body" fill="#111111">• Rentang BB Ideal &amp; Saran Klinis</text>
+
+  </g>
+  <g>
+    <rect x="630" y="264" width="272" height="90" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="637" y="270" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="658" y="282.2" text-anchor="middle" class="ref-num" fill="#111111">(223)</text>
+  </g>
+    <text x="680" y="282.5" class="box-title" fill="#111111">Mesin Cetak ESC/POS &amp; Laporan</text>
+    <text x="640" y="300" class="box-body" fill="#111111">• Pillow Raster GS v 0 (368×74)</text>
+<text x="640" y="314.5" class="box-body" fill="#111111">  Dual-Logo UDINUS + MEDISYN</text>
+<text x="640" y="329" class="box-body" fill="#111111">• Struk Sesi &amp; Riwayat 1 Hari/Range</text>
+<text x="640" y="343.5" class="box-body" fill="#111111">• Ekspor CSV (MED-{id}) &amp; JSON ML</text>
+
+  </g>
+  <g>
+    <rect x="922" y="264" width="272" height="90" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="929" y="270" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="950" y="282.2" text-anchor="middle" class="ref-num" fill="#111111">(224)</text>
+  </g>
+    <text x="972" y="282.5" class="box-title" fill="#111111">Manajemen Sistem &amp; Integrasi</text>
+    <text x="932" y="300" class="box-body" fill="#111111">• Kalibrasi Offset + Auto-Kalib Omron</text>
+<text x="932" y="314.5" class="box-body" fill="#111111">• Manajemen WiFi (nmcli) &amp; IP Host</text>
+<text x="932" y="329" class="box-body" fill="#111111">• Sinkronisasi REST API Puskesmas</text>
+<text x="932" y="343.5" class="box-body" fill="#111111">• Kontrol Safe Shutdown / Restart OS</text>
+
+  </g>
+  <g>
+    <rect x="30" y="392" width="1180" height="96" rx="3" fill="#FAFAFA" stroke="#111111" stroke-width="1.7" />
+    <rect x="30" y="392" width="1180" height="28" rx="3" fill="#EAEAEA" stroke="#111111" stroke-width="1.4"/>
+    
+  <g>
+    <rect x="38" y="397.5" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="59" y="409.7" text-anchor="middle" class="ref-num" fill="#111111">(230)</text>
+  </g>
+    <text x="82" y="410.5" class="grp-title" fill="#111111">Lapisan 3 — Bus Pesan Asinkron &amp; Sinkronisasi Event (Kontainer Eclipse Mosquitto MQTT :1883)</text>
+  </g>
+  <g>
+    <rect x="46" y="430" width="562" height="46" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="53" y="436" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="74" y="448.2" text-anchor="middle" class="ref-num" fill="#111111">(231)</text>
+  </g>
+    <text x="96" y="448.5" class="box-title" fill="#111111">Topik Perintah (Web → Hardware Workers)</text>
+    <text x="56" y="466" class="box-body" fill="#111111">medical/cmd/{suhu, spo2, spektro, omron, anthro_ble, stop_all}  |  command ('5'/'6')</text>
+
+  </g>
+  <g>
+    <rect x="632" y="430" width="562" height="46" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="639" y="436" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="660" y="448.2" text-anchor="middle" class="ref-num" fill="#111111">(232)</text>
+  </g>
+    <text x="682" y="448.5" class="box-title" fill="#111111">Topik Telemetri &amp; Hasil (Workers → Web → Socket.IO)</text>
+    <text x="642" y="466" class="box-body" fill="#111111">medical/{suhu, spo2, spektro, omron, berat, tinggi, anthro_ble}  (JSON Status/Hasil)</text>
+
+  </g>
+  <g>
+    <rect x="30" y="514" width="1180" height="146" rx="3" fill="#FAFAFA" stroke="#111111" stroke-width="1.7" />
+    <rect x="30" y="514" width="1180" height="28" rx="3" fill="#EDEDED" stroke="#111111" stroke-width="1.4"/>
+    
+  <g>
+    <rect x="38" y="519.5" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="59" y="531.7" text-anchor="middle" class="ref-num" fill="#111111">(240)</text>
+  </g>
+    <text x="82" y="532.5" class="grp-title" fill="#111111">Lapisan 4 — Layanan Akuisisi Sensor, Orkestrasi BLE, &amp; Pipeline Machine Learning (Workers)</text>
+  </g>
+  <g>
+    <rect x="46" y="552" width="368" height="96" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="53" y="558" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="74" y="570.2" text-anchor="middle" class="ref-num" fill="#111111">(241)</text>
+  </g>
+    <text x="96" y="570.5" class="box-title" fill="#111111">Worker I2C: sensor_publisher.py</text>
+    <text x="56" y="588" class="box-body" fill="#111111">• Thread-Safe Mutex I2C_LOCK (/dev/i2c-1)</text>
+<text x="56" y="602.5" class="box-body" fill="#111111">• MLX90614 (0x5A, 1 Hz) &amp; MAX30102 (0x57, 25 Hz)</text>
+<text x="56" y="617" class="box-body" fill="#111111">• AS7265x Triad 18-Ch (0x49, ~3.4 Hz, Gain 64x)</text>
+<text x="56" y="631.5" class="box-body" fill="#111111">• Deteksi Sensor Lepas (Fail-Fast) &amp; Re-Init Bus</text>
+
+  </g>
+  <g>
+    <rect x="436" y="552" width="368" height="96" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="443" y="558" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="464" y="570.2" text-anchor="middle" class="ref-num" fill="#111111">(242)</text>
+  </g>
+    <text x="486" y="570.5" class="box-title" fill="#111111">Pipeline Spektroskopi &amp; ML</text>
+    <text x="446" y="588" class="box-body" fill="#111111">• driver_as7265x_spektro.py &amp; driver_max30102.py</text>
+<text x="446" y="602.5" class="box-body" fill="#111111">• Buang 2 Frame Transien + Filter Outlier IQR</text>
+<text x="446" y="617" class="box-body" fill="#111111">• Normalisasi L2 + Seleksi Kanal Literatur</text>
+<text x="446" y="631.5" class="box-body" fill="#111111">• Retraining ML (RandomForest+Ridge, &gt;=8 GT)</text>
+
+  </g>
+  <g>
+    <rect x="826" y="552" width="368" height="96" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="833" y="558" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="854" y="570.2" text-anchor="middle" class="ref-num" fill="#111111">(243)</text>
+  </g>
+    <text x="876" y="570.5" class="box-title" fill="#111111">Worker BLE: ble_scale_service.py</text>
+    <text x="836" y="588" class="box-body" fill="#111111">• Single-Radio Lock (ble_adapter_lock, LE Mode)</text>
+<text x="836" y="602.5" class="box-body" fill="#111111">• Omron 0x2A35 SFLOAT + Auto-Link Pasangan PPG</text>
+<text x="836" y="617" class="box-body" fill="#111111">• eufy T9120 (0xCF XOR) &amp; bleScaleHeight (2.5-400cm)</text>
+<text x="836" y="631.5" class="box-body" fill="#111111">• Pairing &amp; Cek Koneksi Aktif dari Pengaturan</text>
+
+  </g>
+  <g>
+    <rect x="30" y="686" width="1180" height="142" rx="3" fill="#FAFAFA" stroke="#111111" stroke-width="1.7" />
+    <rect x="30" y="686" width="1180" height="28" rx="3" fill="#E0E0E0" stroke="#111111" stroke-width="1.4"/>
+    
+  <g>
+    <rect x="38" y="691.5" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="59" y="703.7" text-anchor="middle" class="ref-num" fill="#111111">(250)</text>
+  </g>
+    <text x="82" y="704.5" class="grp-title" fill="#111111">Lapisan 5 — Persistensi Basis Data, Artefak ML, Firmware Perifer, &amp; Eksternal</text>
+  </g>
+  <g>
+    <path d="M 46 733 L 46 807 A 184 9 0 0 0 414 807 L 414 733 Z" fill="#FFFFFF" stroke="#111111" stroke-width="1.6"/>
+    <ellipse cx="230" cy="733" rx="184" ry="9" fill="#E0E0E0" stroke="#111111" stroke-width="1.6"/>
+    
+  <g>
+    <rect x="54" y="747" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="75" y="759.2" text-anchor="middle" class="ref-num" fill="#111111">(251)</text>
+  </g>
+    <text x="248" y="760" text-anchor="middle" class="box-title" fill="#111111">Kontainer PostgreSQL 15 (:5433)</text>
+    <text x="230" y="781" text-anchor="middle" class="box-body" fill="#111111">users, patients, measurements, raw_sensor_data (JSONB)</text>
+<text x="230" y="795.2" text-anchor="middle" class="box-body" fill="#111111">system_config, api_history, puskesmas, master_wilayah</text>
+
+  </g>
+  <g>
+    <rect x="436" y="724" width="368" height="92" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="443" y="730" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="464" y="742.2" text-anchor="middle" class="ref-num" fill="#111111">(252)</text>
+  </g>
+    <text x="486" y="742.5" class="box-title" fill="#111111">Penyimpanan Berkas &amp; Adminer (:8080)</text>
+    <text x="446" y="760" class="box-body" fill="#111111">• calibration_config.json (Offset 8 Param &amp; 4 MAC BLE)</text>
+<text x="446" y="774.5" class="box-body" fill="#111111">• model/*.joblib (Model Spektro &amp; PPG-Omron Terlatih)</text>
+<text x="446" y="789" class="box-body" fill="#111111">• Antarmuka Inspeksi Database Adminer (:8080)</text>
+
+  </g>
+  <g>
+    <rect x="826" y="724" width="368" height="92" rx="3" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"/>
+    
+  <g>
+    <rect x="833" y="730" width="42" height="17" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.2"/>
+    <text x="854" y="742.2" text-anchor="middle" class="ref-num" fill="#111111">(253)</text>
+  </g>
+    <text x="876" y="742.5" class="box-title" fill="#111111">Perangkat Perifer &amp; Server Eksternal</text>
+    <text x="836" y="760" class="box-body" fill="#111111">• Firmware esp32c3_height_ble.ino (HC-SR04, OLED, NVS)</text>
+<text x="836" y="774.5" class="box-body" fill="#111111">• Printer POS 58 MP58 (BLE/USB), Omron, Timbangan Eufy</text>
+<text x="836" y="789" class="box-body" fill="#111111">• Server REST API Puskesmas / Dinas Kesehatan</text>
+
+  </g><path d="M 230 200 L 230 226" fill="none" stroke="#111111" stroke-width="1.7" marker-start="url(#arrowStart)" marker-end="url(#arrow)"/>
+    <rect x="190.9" y="203" width="78.2" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="230" y="214" text-anchor="middle" class="small-lbl" fill="#111111">HTTP / REST</text>
+<path d="M 230 366 L 230 392" fill="none" stroke="#111111" stroke-width="1.7" marker-start="url(#arrowStart)" marker-end="url(#arrow)"/>
+    <rect x="190.9" y="369" width="78.2" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="230" y="380" text-anchor="middle" class="small-lbl" fill="#111111">Publish Cmd</text>
+<path d="M 230 488 L 230 514" fill="none" stroke="#111111" stroke-width="1.7" marker-start="url(#arrowStart)" marker-end="url(#arrow)"/>
+    <rect x="187.8" y="491" width="84.4" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="230" y="502" text-anchor="middle" class="small-lbl" fill="#111111">I2C Cmd/Data</text>
+<path d="M 230 660 L 230 686" fill="none" stroke="#111111" stroke-width="1.7" marker-start="url(#arrowStart)" marker-end="url(#arrow)"/>
+    <rect x="181.6" y="663" width="96.8" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="230" y="674" text-anchor="middle" class="small-lbl" fill="#111111">SQL / psycopg2</text>
+<path d="M 620 200 L 620 226" fill="none" stroke="#111111" stroke-width="1.7" marker-start="url(#arrowStart)" marker-end="url(#arrow)"/>
+    <rect x="549.9" y="203" width="140.20000000000002" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="620" y="214" text-anchor="middle" class="small-lbl" fill="#111111">WebSocket / Socket.IO</text>
+<path d="M 620 366 L 620 392" fill="none" stroke="#111111" stroke-width="1.7" marker-start="url(#arrowStart)" marker-end="url(#arrow)"/>
+    <rect x="571.6" y="369" width="96.8" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="620" y="380" text-anchor="middle" class="small-lbl" fill="#111111">Pub / Sub MQTT</text>
+<path d="M 620 488 L 620 514" fill="none" stroke="#111111" stroke-width="1.7" marker-start="url(#arrowStart)" marker-end="url(#arrow)"/>
+    <rect x="571.6" y="491" width="96.8" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="620" y="502" text-anchor="middle" class="small-lbl" fill="#111111">ML Infer/Train</text>
+<path d="M 620 660 L 620 686" fill="none" stroke="#111111" stroke-width="1.7" marker-start="url(#arrowStart)" marker-end="url(#arrow)"/>
+    <rect x="574.7" y="663" width="90.60000000000001" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="620" y="674" text-anchor="middle" class="small-lbl" fill="#111111">JSON / Joblib</text>
+<path d="M 1010 200 L 1010 226" fill="none" stroke="#111111" stroke-width="1.7" marker-start="url(#arrowStart)" marker-end="url(#arrow)"/>
+    <rect x="967.8" y="203" width="84.4" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="1010" y="214" text-anchor="middle" class="small-lbl" fill="#111111">JSON / Print</text>
+<path d="M 1010 366 L 1010 392" fill="none" stroke="#111111" stroke-width="1.7" marker-start="url(#arrowStart)" marker-end="url(#arrow)"/>
+    <rect x="977.1" y="369" width="65.80000000000001" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="1010" y="380" text-anchor="middle" class="small-lbl" fill="#111111">Telemetry</text>
+<path d="M 1010 488 L 1010 514" fill="none" stroke="#111111" stroke-width="1.7" marker-start="url(#arrowStart)" marker-end="url(#arrow)"/>
+    <rect x="967.8" y="491" width="84.4" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="1010" y="502" text-anchor="middle" class="small-lbl" fill="#111111">BLE Cmd/Data</text>
+<path d="M 1010 660 L 1010 686" fill="none" stroke="#111111" stroke-width="1.7" marker-start="url(#arrowStart)" marker-end="url(#arrow)"/>
+    <rect x="958.5" y="663" width="103" height="15" rx="3" fill="#FFFFFF" stroke="#555555" stroke-width="0.9"/>
+    <text x="1010" y="674" text-anchor="middle" class="small-lbl" fill="#111111">BLE / USB / API</text>
+</svg>
