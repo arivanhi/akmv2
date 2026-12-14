@@ -875,3 +875,19 @@ ok dari panduan ini tolong buatkan file .md untuk narasi yang dibuatkan ke video
 3. **Pembaruan `README.md` & `HANDOFF_CHAT_HISTORY.md` serta *Commit & Push* ke GitHub (`origin/main`)**.
 
 ---
+
+### Turn 33 (2026-12-14 17:55:00 +07:00)
+**USER:**
+
+ada perbaikan sedikit ya, untuk yang alat ukur tinggi badan, awalnya langsung ukur jarak saja karena harusnya diukurnya semisal dekat dengan sensor ultrasonicnya harusnya ukurannya kecil bukan 200cm batas akhirnya. perbaiki file .inonya @[c:\Users\ariva\Documents\projek\akmv2\firmware\esp32c3_height_ble\esp32c3_height_ble.ino]
+
+**ANTIGRAVITY:**
+
+1. **Perubahan Logika Ukur ke Mode Jarak Langsung (`firmware/esp32c3_height_ble/esp32c3_height_ble.ino`)**:
+   - Menghapus pengurangan batas `200 cm` (`poleHeightCm - filteredDistCm`), menggantinya menjadi pembacaan jarak ultrasonik langsung `liveHeightCm = filteredDistCm + calibOffsetCm` (default `calibOffsetCm = 0.0 cm`, tersimpan pada key NVS Flash baru `"offset_cm"` agar tidak terpengaruh data `pole_cm` lama).
+   - Rentang ukur penuh `HC-SR04` **`2.5 cm – 400.0 cm`**: semakin dekat objek/lantai dengan sensor maka angkanya semakin kecil, dan semakin jauh maka angkanya semakin besar.
+   - Menyesuaikan batas kirim tombol `UKUR / HOLD` (`MIN_VALID_SEND_CM = 2.5 cm`) agar pengujian jarak dekat tetap dapat dikunci dan dikirim via BLE, serta mereset nilai karakteristik BLE ke `"0.0"` saat **Button 3 (`RESET`)** ditekan agar *fallback* `READ` di `ble_scale_service.py` tidak membaca sisa data pasien sebelumnya.
+   - Menyesuaikan **Button 2** menjadi `SET OFFSET` (`±0.1 cm` / tahan `±0.5 cm`) dan tahan `1,5 detik` untuk `Reset Offset ke 0.0 cm`, serta baris atas OLED menampilkan `JARAK` (atau `O:+x.x` bila ada offset) tanpa teks `T:200`.
+2. **Verifikasi Kompilasi `arduino-cli` (`esp32:esp32:esp32c3:CDCOnBoot=cdc`)**, pembaruan `firmware/esp32c3_height_ble/README.md`, serta *commit & push* ke GitHub (`origin/main`).
+
+---

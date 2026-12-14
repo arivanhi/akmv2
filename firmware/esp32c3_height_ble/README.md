@@ -50,13 +50,15 @@ Pin GPIO pada **ESP32-C3 Super Mini** bekerja pada tegangan maksimum **`3.3V`**:
 
 ---
 
-## 2. Fungsi 3 Push Button
+## 2. Fungsi 3 Push Button (Mode Ukur Jarak Langsung `2.5 – 400.0 cm`)
 
-| Tombol | Pin | Tekan Singkat (*Short Press*) | Tekan & Tahan `1.5 Detik` (*Long Press*) | Fungsi Saat Mode `SET TIANG` |
+Alat langsung membaca **jarak aktual dari sensor ultrasonik** (`Tinggi = Jarak Sensor + Offset`, dengan *default* `Offset = 0.0 cm` dan **tanpa batas 200 cm**): semakin dekat ke sensor nilainya semakin kecil, dan semakin jauh/tinggi nilainya semakin besar.
+
+| Tombol | Pin | Tekan Singkat (*Short Press*) | Tekan & Tahan `1.5 Detik` (*Long Press*) | Fungsi Saat Mode `SET OFFSET` |
 | :--- | :--- | :--- | :--- | :--- |
-| **Button 1 (`UKUR / +`)** | `GPIO0` | Mengunci bacaan tinggi badan di layar (**`HOLD`**) & mengirim nilai ke BLE (jika sudah `HOLD`, mengirim ulang ke BLE) | — | Menambah tinggi tiang **`+0.1 cm`** *(tahan = cepat `+0.5 cm`)* |
-| **Button 2 (`KALIBRASI`)** | `GPIO1` | Masuk / Simpan & Keluar dari mode atur tinggi tiang manual (**`SET TIANG`**) | **Auto-Tare Lantai Otomatis**: mengukur jarak ke lantai kosong (16 sampel), menyimpan ke memori permanen (`NVS Flash`), dan mengenolkan tampilan jadi `0.0 cm` | Menyimpan nilai tinggi tiang ke memori Flash & kembali ke `LIVE` |
-| **Button 3 (`RESET / -`)** | `GPIO3` | Membuka penguncian **`HOLD`** agar kembali ke pengukuran **`LIVE`** untuk pasien berikutnya | Mengubah tampilan antara **Mode Tinggi Badan (`LIVE`)** dan **Mode Diagnostik Jarak Sensor (`JARAK`)** | Mengurangi tinggi tiang **`-0.1 cm`** *(tahan = cepat `-0.5 cm`)* |
+| **Button 1 (`UKUR / +`)** | `GPIO0` | Mengunci bacaan saat ini di layar (**`HOLD`**) & mengirim nilai ke BLE (jika sudah `HOLD`, mengirim ulang ke BLE) | — | Menambah offset kalibrasi **`+0.1 cm`** *(tahan = cepat `+0.5 cm`)* |
+| **Button 2 (`KALIBRASI`)** | `GPIO1` | Masuk / Simpan & Keluar dari mode koreksi offset manual (**`SET OFFSET`**, default `0.0 cm`) | **Reset Offset ke `0.0 cm`**: mengembalikan pembacaan ke jarak murni sensor & simpan ke memori Flash (`NVS`) | Menyimpan nilai offset ke memori Flash & kembali ke `LIVE` *(tahan = reset ke `0.0 cm`)* |
+| **Button 3 (`RESET / -`)** | `GPIO3` | Membuka penguncian **`HOLD`** agar kembali ke pengukuran **`LIVE`** untuk pengukuran berikutnya | Mengubah tampilan antara **Mode Terkalibrasi (`LIVE`)** dan **Mode Jarak Murni Tanpa Offset (`RAW`)** | Mengurangi offset kalibrasi **`-0.1 cm`** *(tahan = cepat `-0.5 cm`)* |
 
 ---
 
@@ -67,7 +69,7 @@ Firmware ini sudah disesuaikan langsung dengan `ble_scale_service.py` pada siste
 - **Service UUID**: `4fafc201-1fb5-459e-8fcc-c5c9c331914b`
 - **Characteristic UUID**: `beb5483e-36e1-4688-b7f5-ea07361b26a8` (`READ` | `NOTIFY`)
 - **Payload**: Teks UTF-8 angka desimal dalam satuan `cm`, misalnya `"168.5"`.
-- **Cara Uji Tanpa MEDISYN**: Buka aplikasi **nRF Connect** di HP Android, cari perangkat **`bleScaleHeight`**, tekan **Connect**, buka Service `4fafc201...`, lalu aktifkan ikon panah tiga (**Notify**) pada karakteristik `beb5483e...`. Saat **Button 1 (`UKUR`)** ditekan pada tinggi $\ge 30\text{ cm}$, angka tinggi badan langsung masuk ke HP.
+- **Cara Uji Tanpa MEDISYN**: Buka aplikasi **nRF Connect** di HP Android, cari perangkat **`bleScaleHeight`**, tekan **Connect**, buka Service `4fafc201...`, lalu aktifkan ikon panah tiga (**Notify**) pada karakteristik `beb5483e...`. Saat **Button 1 (`UKUR`)** ditekan pada jarak $\ge 2.5\text{ cm}$, angka hasil ukur langsung masuk ke HP.
 
 ---
 
